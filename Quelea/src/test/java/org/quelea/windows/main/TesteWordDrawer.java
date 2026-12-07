@@ -6,6 +6,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.stream.Collectors;
 import javafx.scene.image.ImageView;
+import javafx.scene.shape.Rectangle;
 import javafx.scene.text.Font;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -393,6 +394,36 @@ class TesteWordDrawer {
 
     private static double width(Font font, String value) {
         return new FXFontMetrics(font).computeStringWidth(value);
+    }
+
+    @Test
+    void fundoGeometricoPreservaTamanhoAoDesenhar() {
+        Rectangle background = new Rectangle(30, 50);
+        when(canvas.getCanvasBackground()).thenReturn(background);
+        drawer.draw(mock(Displayable.class), 18);
+        assertEquals(1, drawer.drawCalls);
+        assertEquals(18, drawer.fontSize);
+        assertEquals(30, background.getWidth());
+        assertEquals(50, background.getHeight());
+    }
+
+    @Test
+    void cifrasMultiplasConsideramAsExtremidadesEAProsodiaAnterior() {
+        String chords = "Cmaj7 G";
+        String lyrics = "iiiiii";
+        int right = Math.max((int) width(FONT, "Cmaj7"),
+                (int) width(FONT, lyrics) + (int) width(FONT, "G"));
+        assertEquals(right, drawer.longestLine(FONT, lines(chords, lyrics)));
+        String previous = "Uma frase bem mais larga";
+        assertEquals((int) width(FONT, previous), drawer.longestLine(FONT, lines(previous, chords, lyrics)));
+    }
+
+    @Test
+    void fonteNaAlturaExataENoPrimeiroMeioPontoAbaixo() {
+        var text = lines("fé");
+        double exact = new FXFontMetrics(FONT).getLineHeight();
+        assertEquals(FONT.getSize(), drawer.pickFontSize(FONT, text, 10000, exact));
+        assertEquals(FONT.getSize() - 0.5, drawer.pickFontSize(FONT, text, 10000, Math.nextDown(exact)));
     }
 
     private static List<LyricLine> lines(String... values) {

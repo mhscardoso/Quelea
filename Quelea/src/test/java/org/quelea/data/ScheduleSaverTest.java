@@ -1,4 +1,3 @@
-
 package org.quelea.data;
 
 import javafx.application.Platform;
@@ -91,11 +90,12 @@ class ScheduleSaverTest {
             verify(schedule).writeToFile();
         }
     }
-	
+
     @Test
     void deveSalvarAgendaSemCallback() throws InterruptedException {
         QueleaApp app = mock(QueleaApp.class, RETURNS_DEEP_STUBS);
         Schedule schedule = mock(Schedule.class);
+        StatusPanel statusPanel = mock(StatusPanel.class);
 
         try (MockedStatic<QueleaApp> appMock = mockStatic(QueleaApp.class)) {
             appMock.when(QueleaApp::get).thenReturn(app);
@@ -106,15 +106,21 @@ class ScheduleSaverTest {
                     .getScheduleList()
                     .getSchedule()).thenReturn(schedule);
 
+            when(app.getStatusGroup().addPanel(anyString()))
+                    .thenReturn(statusPanel);
+
             when(schedule.getFile()).thenReturn(new File("agenda.quelea"));
             when(schedule.writeToFile()).thenReturn(true);
 
             new ScheduleSaver().saveSchedule(false, null);
 
-            verify(schedule, timeout(3000)).writeToFile();
+            // Espera o painel de status (não synchronized) para o verify com timeout
+            // não bloquear a thread de salvamento ao observar writeToFile().
+            verify(statusPanel, timeout(3000)).done();
+            verify(schedule).writeToFile();
         }
     }
-        
+
     @Test
     void deveFinalizarPainelDeStatusAposSalvar() {
         QueleaApp app = mock(QueleaApp.class, RETURNS_DEEP_STUBS);
@@ -144,7 +150,7 @@ class ScheduleSaverTest {
         }
     }
 
-    
+
     @Test
     void deveAssociarArquivoSelecionadoAAgenda() {
         QueleaApp app = mock(QueleaApp.class, RETURNS_DEEP_STUBS);

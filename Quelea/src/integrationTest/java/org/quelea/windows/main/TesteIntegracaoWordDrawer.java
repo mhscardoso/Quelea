@@ -280,6 +280,29 @@ class TesteIntegracaoWordDrawer {
         return song;
     }
 
+    @Test
+    @Tag("rnf")
+    @DisplayName("Trocas de seção atualizam o canvas em menos de 100 ms em média")
+    void tempoMedioDeTrocaDeSecao() throws Exception {
+        fx(() -> {
+            SongDisplayable song = song("Primeira estrofe\n\nSegunda estrofe");
+            int amostras = 40;
+            for (int i = 0; i < 10; i++) {
+                drawer.setText(song, i % 2);
+                layout();
+            }
+            long inicio = System.nanoTime();
+            for (int i = 0; i < amostras; i++) {
+                drawer.setText(song, i % 2);
+                layout();
+            }
+            double mediaMs = (System.nanoTime() - inicio) / (amostras * 1_000_000.0);
+            assertEquals(List.of("Segunda estrofe"), renderedLines());
+            System.out.printf(java.util.Locale.ROOT, "StageDrawer: %.3f ms/troca (%d amostras)%n", mediaMs, amostras);
+            assertTrue(mediaMs < 100, () -> "Tempo médio de troca em ms: " + mediaMs);
+        });
+    }
+
     private Group textGroup() {
         return canvas.getChildren().stream().filter(Group.class::isInstance)
                 .map(Group.class::cast).findFirst().orElseThrow();

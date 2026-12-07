@@ -418,6 +418,30 @@ class TesteWordDrawer {
         assertEquals(FONT.getSize() - 0.5, drawer.pickFontSize(FONT, text, 10000, Math.nextDown(exact)));
     }
 
+    @Test
+    void palavraIndivisivelUsaMaiorMeioPontoQueCabe() {
+        String word = "extraordinariamente";
+        double available = width(new Font(FONT.getName(), 12.5), word);
+        WrapTextResult result = drawer.normalWrapText(FONT, word, available, 1000);
+        assertEquals(12.5, result.getFontSize());
+        assertEquals(word, content(result).trim());
+        assertEquals(1, result.getNewText().size());
+    }
+
+    @Test
+    void quebraPreservaAFonteOriginalFracionariaQuandoCabe() {
+        Font original = new Font(FONT.getName(), 12.25);
+        WrapTextResult result = drawer.normalWrapText(original, "fé", width(original, "fé"), 1000);
+        assertEquals(original.getSize(), result.getFontSize());
+        assertEquals("fé", content(result).trim());
+    }
+
+    @Test
+    void textoSecundarioContaTambemAQuebraFinal() {
+        assertEquals(drawer.pickSmallFontSize(FONT, new String[]{"fé", ""}, 1000, 45),
+                drawer.pickSmallFontSize(FONT, new String[]{"fé\n"}, 1000, 45));
+    }
+
     private static List<LyricLine> lines(String... values) {
         return java.util.Arrays.stream(values).map(LyricLine::new).toList();
     }

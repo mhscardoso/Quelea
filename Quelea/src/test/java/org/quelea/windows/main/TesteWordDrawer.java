@@ -442,6 +442,54 @@ class TesteWordDrawer {
                 drawer.pickSmallFontSize(FONT, new String[]{"fé\n"}, 1000, 45));
     }
 
+    @Test
+    void alturaDeDuasLinhasIncluiEspacamentoEmCadaMeioPonto() {
+        when(properties.getAdditionalLineSpacing()).thenReturn(5.0);
+        double menor = FONT.getSize() - 0.5;
+        double altura = 2 * (new FXFontMetrics(new Font(FONT.getName(), menor)).getLineHeight() + 5);
+        assertEquals(menor, drawer.pickFontSize(FONT, lines("fé", "luz"), 1000, altura));
+        assertEquals(menor, drawer.pickSmallFontSize(FONT, new String[]{"fé\nluz"}, 1000, altura));
+        assertTrue(drawer.pickSmallFontSize(FONT, new String[]{"fé\nluz"}, 1000, Math.nextDown(altura)) < menor);
+    }
+
+    @Test
+    void larguraExataPreservaFonteETextoSecundarioTemMinimoUm() {
+        String palavra = "esperança";
+        double largura = width(FONT, palavra);
+        assertEquals(FONT.getSize(), drawer.pickFontSize(FONT, lines(palavra), (int) largura, 1000));
+        assertEquals(FONT.getSize(), drawer.pickSmallFontSize(FONT, new String[]{palavra}, largura, 1000));
+        Font menor = new Font(FONT.getName(), 12.5);
+        double ajustada = width(menor, palavra);
+        assertEquals(12.5, drawer.pickFontSize(FONT, lines(palavra), (int) ajustada, 1000));
+        assertEquals(12.5, drawer.pickSmallFontSize(FONT, new String[]{palavra}, ajustada, 1000));
+        assertEquals(1, drawer.pickSmallFontSize(FONT, new String[]{palavra}, 0, 1000));
+    }
+
+    @Test
+    void quebraOcupaDuasLinhasNaLarguraEAlturaExatas() {
+        double largura = width(FONT, "luz");
+        double altura = 2 * new FXFontMetrics(FONT).getLineHeight();
+        WrapTextResult resultado = drawer.normalWrapText(FONT, "luz luz", largura, altura);
+        assertEquals(FONT.getSize(), resultado.getFontSize());
+        assertEquals(List.of("luz", "luz"), resultado.getNewText().stream()
+                .map(linha -> linha.getLine().trim()).toList());
+        assertTrue(drawer.normalWrapText(FONT, "luz luz", largura, Math.nextDown(altura)).getFontSize()
+                < FONT.getSize());
+        assertEquals(1, drawer.normalWrapText(FONT, "luz luz", width(FONT, "luz luz"), altura)
+                .getNewText().size());
+    }
+
+    @Test
+    void divisaoDeTextoImparConsideraOCentroArredondado() {
+        assertArrayEquals(new String[]{"ab,,", "e"}, WordDrawer.splitMiddle("ab,,e", ','));
+    }
+
+    @Test
+    void maiorLinhaPreservaAPrimeiraQuandoAsLargurasCoincidem() {
+        Font mono = Font.font("Monospaced", 20);
+        assertEquals("sol", drawer.longestLine(mono, new ArrayList<>(List.of("sol", "luz"))));
+    }
+
     private static List<LyricLine> lines(String... values) {
         return java.util.Arrays.stream(values).map(LyricLine::new).toList();
     }

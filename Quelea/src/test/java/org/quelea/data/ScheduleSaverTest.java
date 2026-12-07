@@ -1,10 +1,8 @@
 
 package org.quelea.data;
 
-import javafx.application.Platform;
 import javafx.collections.FXCollections;
 import javafx.stage.FileChooser;
-import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.mockito.MockedConstruction;
@@ -12,6 +10,7 @@ import org.mockito.MockedStatic;
 import org.quelea.services.utils.QueleaProperties;
 import org.quelea.windows.main.QueleaApp;
 import org.quelea.windows.main.StatusPanel;
+import javafx.application.Platform;
 
 import java.io.File;
 
@@ -27,18 +26,13 @@ class ScheduleSaverTest {
     }
 
     @BeforeAll
-    static void iniciarJavaFX() {
-        try {
-            Platform.startup(() -> {});
-        } catch (IllegalStateException e) {
-            // O JavaFX já foi inicializado.
-        }
+static void iniciarJavaFX() {
+    try {
+        Platform.startup(() -> {});
+    } catch (IllegalStateException e) {
+        // O JavaFX já foi inicializado.
     }
-
-    @AfterAll
-    static void encerrarJavaFX() {
-        Platform.exit();
-    }
+}
 
     @Test
     void deveSalvarAgendaExistenteComSucesso() throws InterruptedException {

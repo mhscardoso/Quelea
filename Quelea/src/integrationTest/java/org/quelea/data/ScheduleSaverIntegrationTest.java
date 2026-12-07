@@ -1,6 +1,4 @@
 package org.quelea.data;
-
-import javafx.application.Platform;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -14,7 +12,7 @@ import java.io.File;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
-
+import javafx.application.Platform;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.*;
@@ -28,7 +26,7 @@ class ScheduleSaverIntegrationTest {
     static void inicializar() {
         QueleaProperties.init(System.getProperty("user.home"));
         try {
-            Platform.startup(() -> {});
+        Platform.startup(() -> {});
         } catch (IllegalStateException e) {
             // JavaFX já inicializado.
         }

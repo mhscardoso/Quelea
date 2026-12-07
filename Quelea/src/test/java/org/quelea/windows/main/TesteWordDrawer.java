@@ -11,7 +11,6 @@ import javafx.scene.text.Font;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
-import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.mockito.MockedStatic;
 import org.quelea.data.ThemeDTO;
@@ -31,8 +30,6 @@ import static org.mockito.Mockito.*;
  * As larguras usam a fonte instalada em tempo de execução, evitando depender de
  * medidas específicas de um sistema operacional. Não testa a renderização visual.
  *
- * Os testes com a tag "defeito-conhecido" expressam o resultado desejado e ficam
- * ativos: sua falha expõe uma limitação da implementação, não deve ser ocultada.
  * A região central de containsNotAtEnd segue o cálculo atual (remoção de 20%
  * de cada ponta, com truncamento), apesar do comentário mencionar 80% centrais.
  *
@@ -93,7 +90,6 @@ class TesteWordDrawer {
     }
 
     @Test
-    @Tag("defeito-conhecido")
     @DisplayName("Quebra: palavra longa não deve gerar uma linha vazia antes do conteúdo")
     void palavraLongaNaoCriaLinhaVazia() {
         WrapTextResult result = drawer.normalWrapText(FONT, "extraordinariamente", 5, 100);
@@ -101,7 +97,6 @@ class TesteWordDrawer {
     }
 
     @Test
-    @Tag("defeito-conhecido")
     @DisplayName("Quebra: palavra indivisível deve caber quando há uma fonte mínima viável")
     void palavraLongaCabeNaArea() {
         String word = "extraordinariamente";
@@ -189,7 +184,6 @@ class TesteWordDrawer {
     }
 
     @Test
-    @Tag("defeito-conhecido")
     @DisplayName("Ajuste: quebra com fonte inicial 1 não deve produzir tamanho inferior a 1")
     void quebraRespeitaFonteMinima() {
         WrapTextResult result = drawer.normalWrapText(new Font(FONT.getName(), 1), "fé", 100, 1);
@@ -278,7 +272,6 @@ class TesteWordDrawer {
     }
 
     @Test
-    @Tag("defeito-conhecido")
     @DisplayName("Texto secundário: quebra interna equivale a dois elementos separados")
     void textoSecundarioComQuebrasInternas() {
         double height = new FXFontMetrics(FONT).getLineHeight() * 1.25;
@@ -289,7 +282,6 @@ class TesteWordDrawer {
     }
 
     @Test
-    @Tag("defeito-conhecido")
     @DisplayName("Texto secundário: linha vazia interna também ocupa altura")
     void textoSecundarioContaLinhaVazia() {
         double split = drawer.pickSmallFontSize(FONT, new String[]{"fé", "", "ação"}, 10000, 70);

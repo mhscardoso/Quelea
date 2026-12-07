@@ -23,6 +23,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.logging.Level;
 import java.util.logging.Logger;
+import javafx.scene.Node;
 import javafx.scene.image.ImageView;
 import javafx.scene.text.Font;
 import org.quelea.data.ThemeDTO;
@@ -57,65 +58,65 @@ public abstract class WordDrawer extends DisplayableDrawer {
     public abstract void setText(TextDisplayable textDisplayable, int selectedIndex);
 
     protected boolean getLastClearedState() {
-        Boolean val = lastClearedState.get(getCanvas());
-        if (val == null) {
-            return false;
-        }
-        return val;
+        return lastClearedState.getOrDefault(getCanvas(), false);
     }
 
     protected void setLastClearedState(boolean val) {
         lastClearedState.put(getCanvas(), val);
     }
     
-    private WrapTextResult getWrapTextProps(Font font, String lineToWrap, double width) {
+    private record WrappedLines(List<LyricLine> lines, boolean fits) {}
+
+    private WrappedLines wrap(Font font, String text, double width, double height) {
         FXFontMetrics metrics = new FXFontMetrics(font);
-        String[] words = lineToWrap.split(" ");
-        StringBuilder lineBuilder = new StringBuilder();
+        StringBuilder line = new StringBuilder();
         List<LyricLine> lines = new ArrayList<>();
-        for (int i = 0; i < words.length; i++) {
-            String word = words[i];
-            String potentialStr = lineBuilder.toString() + word;
-            if (metrics.computeStringWidth(potentialStr.replace("<sup>", "").replace("</sup>", "")) > width) {
-                lines.add(new LyricLine(lineBuilder.toString()));
-                lineBuilder = new StringBuilder(word + " ");
+        boolean wordsFit = true;
+        for (String word : text.split(" ")) {
+            String candidate = line.toString() + word;
+            if (textWidth(metrics, candidate) > width) {
+                if (!line.isEmpty()) {
+                    lines.add(new LyricLine(line.toString()));
+                    line.setLength(0);
+                }
+                if (textWidth(metrics, word) > width) {
+                    wordsFit = false;
+                }
             }
-            else {
-                lineBuilder.append(word).append(" ");
-            }
+            line.append(word).append(' ');
         }
-        lines.add(new LyricLine(lineBuilder.toString()));
-        //We're using the "fontsize" part of wraptextresult here as the height instead to reuse the same class, bit of a fudge...
-        return new WrapTextResult(lines, metrics.getLineHeight() * lines.size());
+        lines.add(new LyricLine(line.toString()));
+        return new WrappedLines(lines, wordsFit && metrics.getLineHeight() * lines.size() <= height);
     }
-    
-    protected WrapTextResult normalWrapText(Font font, String lineToWrap, double width, double height) {
-        double min = 1;
-        double max = font.getSize();
-        
-        double cur = (max-min)/2;
-        
-        font = new Font(font.getName(), cur);
-        WrapTextResult result = getWrapTextProps(font, lineToWrap, width);
-        
-        int i=0;
-        while(result.getFontSize()>height || result.getFontSize()<height-50) {
-            i++;
-            if(i>20) {
-                break;
-            }
-            if (result.getFontSize() > height) {
-                max = cur;
-            } else if (result.getFontSize() < height) {
-                min = cur;
-            } else {
-                throw new AssertionError("Shouldn't be here");
-            }
-            cur = ((max-min)/2)+min;
-            font = new Font(font.getName(), cur);
-            result = getWrapTextProps(font, lineToWrap, width);
+
+    private static double textWidth(FXFontMetrics metrics, String text) {
+        return metrics.computeStringWidth(text.replace("<sup>", "").replace("</sup>", ""));
+    }
+
+    protected WrapTextResult normalWrapText(Font font, String text, double width, double height) {
+        double maximum = Math.max(1, font.getSize());
+        WrappedLines original = wrap(new Font(font.getName(), maximum), text, width, height);
+        if (original.fits()) {
+            return new WrapTextResult(original.lines(), maximum);
         }
-        return new WrapTextResult(result.getNewText(), cur);
+        // Search in half-point steps, keeping the last layout that fits.
+        int low = 2;
+        int high = (int) Math.floor(maximum * 2);
+        double size = 1;
+        WrappedLines best = wrap(new Font(font.getName(), size), text, width, height);
+        while (low <= high) {
+            int middle = low + (high - low) / 2;
+            double candidate = middle / 2.0;
+            WrappedLines layout = wrap(new Font(font.getName(), candidate), text, width, height);
+            if (layout.fits()) {
+                best = layout;
+                size = candidate;
+                low = middle + 1;
+            } else {
+                high = middle - 1;
+            }
+        }
+        return new WrapTextResult(best.lines(), size);
     }
 
     /**
@@ -174,9 +175,8 @@ public abstract class WordDrawer extends DisplayableDrawer {
                 List<Chord> chords = Chord.getChordsFromLine(line.getLine());
                 String nextLine = text.get(i + 1).getLine();
 
-                while (nextLine.length() < line.getLine().length()) {
-                    nextLine += " ";
-                }
+                int padding = Math.max(0, line.getLine().length() - nextLine.length());
+                nextLine += " ".repeat(padding);
 
                 int maxX = 0;
                 for (Chord chord : chords) {
@@ -260,37 +260,32 @@ public abstract class WordDrawer extends DisplayableDrawer {
 
     protected void draw(Displayable displayable, double fontSize) {
         drawText(fontSize, displayable instanceof BiblePassage);
-        if (getCanvas().getCanvasBackground() instanceof ImageView) {
-            ImageView imgBackground = (ImageView) getCanvas().getCanvasBackground();
-            imgBackground.setFitHeight(getCanvas().getHeight());
-            imgBackground.setFitWidth(getCanvas().getWidth());
-        } else if (getCanvas().getCanvasBackground() != null) {
-            LOGGER.log(Level.WARNING, "BUG: Unrecognised image background - " + getCanvas().getCanvasBackground().getClass(), new RuntimeException("DEBUG EXCEPTION"));
+        Node background = getCanvas().getCanvasBackground();
+        if (background instanceof ImageView image) {
+            image.setFitHeight(getCanvas().getHeight());
+            image.setFitWidth(getCanvas().getWidth());
+        } else if (background != null) {
+            LOGGER.log(Level.WARNING, "Unrecognised canvas background: {0}", background.getClass());
         }
     }
 
     protected double pickSmallFontSize(Font font, String[] text, double width, double height) {
         FXFontMetrics metrics = new FXFontMetrics(font);
-        ArrayList<String> al = new ArrayList<>();
-        for (String te : text) {
-            if (al.contains("\n")) {
-                String[] te2 = te.split("\n");
-                al.addAll(Arrays.asList(te2));
-            } else {
-                al.add(te);
-            }
+        ArrayList<String> lines = new ArrayList<>();
+        for (String entry : text) {
+            lines.addAll(Arrays.asList(entry.split("\n", -1)));
         }
-        double totalHeight = ((metrics.getLineHeight() + getLineSpacing()) * al.size());
+        double totalHeight = ((metrics.getLineHeight() + getLineSpacing()) * lines.size());
         while (totalHeight > height) {
             font = new Font(font.getName(), font.getSize() - 0.5);
             if (font.getSize() < 1) {
                 return 1;
             }
             metrics = new FXFontMetrics(font);
-            totalHeight = (metrics.getLineHeight() + getLineSpacing()) * al.size();
+            totalHeight = (metrics.getLineHeight() + getLineSpacing()) * lines.size();
         }
 
-        String longestLine = longestLine(font, al);
+        String longestLine = longestLine(font, lines);
         double totalWidth = metrics.computeStringWidth(longestLine);
         while (totalWidth > width) {
             font = new Font(font.getName(), font.getSize() - 0.5);

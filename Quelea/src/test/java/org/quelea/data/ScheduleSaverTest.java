@@ -1,18 +1,17 @@
+
 package org.quelea.data;
 
 import javafx.application.Platform;
+import javafx.collections.FXCollections;
+import javafx.stage.FileChooser;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
+import org.mockito.MockedConstruction;
 import org.mockito.MockedStatic;
 import org.quelea.services.utils.QueleaProperties;
 import org.quelea.windows.main.QueleaApp;
 import org.quelea.windows.main.StatusPanel;
-import javafx.stage.FileChooser;
-import javafx.collections.FXCollections;
-import org.mockito.MockedConstruction;
-import java.util.ArrayList;
-
 
 import java.io.File;
 
@@ -114,8 +113,6 @@ class ScheduleSaverTest {
 
             new ScheduleSaver().saveSchedule(false, null);
 
-            // Espera o painel de status (não synchronized) para o verify com timeout
-            // não bloquear a thread de salvamento ao observar writeToFile().
             verify(statusPanel, timeout(3000)).done();
             verify(schedule).writeToFile();
         }
@@ -125,8 +122,7 @@ class ScheduleSaverTest {
     void deveFinalizarPainelDeStatusAposSalvar() {
         QueleaApp app = mock(QueleaApp.class, RETURNS_DEEP_STUBS);
         Schedule schedule = mock(Schedule.class);
-        org.quelea.windows.main.StatusPanel statusPanel =
-                mock(org.quelea.windows.main.StatusPanel.class);
+        StatusPanel statusPanel = mock(StatusPanel.class);
 
         try (MockedStatic<QueleaApp> appMock = mockStatic(QueleaApp.class)) {
             appMock.when(QueleaApp::get).thenReturn(app);
@@ -150,7 +146,6 @@ class ScheduleSaverTest {
         }
     }
 
-
     @Test
     void deveAssociarArquivoSelecionadoAAgenda() {
         QueleaApp app = mock(QueleaApp.class, RETURNS_DEEP_STUBS);
@@ -162,14 +157,14 @@ class ScheduleSaverTest {
         );
 
         try (MockedStatic<QueleaApp> appMock = mockStatic(QueleaApp.class);
-            MockedConstruction<FileChooser> chooserMock =
-                    mockConstruction(FileChooser.class, (chooser, context) -> {
-                        when(chooser.getExtensionFilters()).thenReturn(
-                                FXCollections.observableArrayList()
-                        );
-                        when(chooser.showSaveDialog(any()))
-                                .thenReturn(arquivoEscolhido);
-                    })) {
+             MockedConstruction<FileChooser> chooserMock =
+                     mockConstruction(FileChooser.class, (chooser, context) -> {
+                         when(chooser.getExtensionFilters()).thenReturn(
+                                 FXCollections.observableArrayList()
+                         );
+                         when(chooser.showSaveDialog(any()))
+                                 .thenReturn(arquivoEscolhido);
+                     })) {
 
             appMock.when(QueleaApp::get).thenReturn(app);
 
@@ -189,5 +184,4 @@ class ScheduleSaverTest {
             );
         }
     }
-
 }

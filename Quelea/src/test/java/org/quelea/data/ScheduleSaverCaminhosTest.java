@@ -13,10 +13,18 @@ import org.quelea.services.utils.FileFilters;
 import org.quelea.services.utils.QueleaProperties;
 import org.quelea.services.utils.Utils;
 import org.quelea.windows.main.QueleaApp;
-
+import org.javafx.dialog.Dialog;
+import org.mockito.ArgumentCaptor;
+import javafx.event.ActionEvent;
+import javafx.event.EventHandler;
+import java.util.concurrent.atomic.AtomicReference;
 import java.io.File;
 import java.io.IOException;
 import java.nio.file.Files;
+import static org.mockito.ArgumentMatchers.anyBoolean;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.isNull;
+import static org.mockito.ArgumentMatchers.anyBoolean;
 import java.nio.file.Path;
 import java.util.Objects;
 
@@ -93,6 +101,17 @@ class ScheduleSaverCaminhosTest {
         }
     }
 
+
+    @Test
+    void deveAceitarSobrescritaQuandoUsuarioConfirma() throws IOException {
+        testarConfirmacaoSobrescrita(true);
+    }
+
+    @Test
+    void naoDeveSobrescreverQuandoUsuarioRecusa() throws IOException {
+        testarConfirmacaoSobrescrita(false);
+    }
+
     @Test
     void naoDeveDuplicarExtensaoNemDefinirDiretorioInexistente() {
         File escolhido = pasta.resolve("pronta.qsch").toFile();
@@ -132,7 +151,75 @@ class ScheduleSaverCaminhosTest {
 
             verify(schedule).setFile(existente);
         }
+    
+    
+    }private void testarConfirmacaoSobrescrita(boolean confirmar)
+        throws IOException {
+
+    File existente = Files.createFile(
+            pasta.resolve("agenda-existente.qsch")
+    ).toFile();
+
+    Schedule schedule = mock(Schedule.class);
+    QueleaProperties props = criarPropriedades(null);
+    QueleaApp app = criarApp(schedule);
+
+    org.javafx.dialog.Dialog.Builder builder =
+            mock(org.javafx.dialog.Dialog.Builder.class);
+    Dialog dialog = mock(Dialog.class);
+
+    AtomicReference<EventHandler<ActionEvent>> acaoSim = new AtomicReference<>();
+    AtomicReference<EventHandler<ActionEvent>> acaoNao = new AtomicReference<>();
+
+    when(builder.addYesButton(any())).thenAnswer(inv -> {
+        acaoSim.set(inv.getArgument(0));
+        return builder;
+    });
+
+    when(builder.addNoButton(any())).thenAnswer(inv -> {
+        acaoNao.set(inv.getArgument(0));
+        return builder;
+    });
+
+    when(builder.build()).thenReturn(dialog);
+
+    doAnswer(inv -> {
+        if (confirmar) {
+            acaoSim.get().handle(new ActionEvent());
+        } else {
+            acaoNao.get().handle(new ActionEvent());
+        }
+        return null;
+    }).when(dialog).showAndWait();
+
+    try (MockedStatic<QueleaApp> appMock = mockStatic(QueleaApp.class);
+         MockedStatic<QueleaProperties> propsMock =
+                 mockStatic(QueleaProperties.class);
+         MockedStatic<Utils> utilsMock = mockStatic(Utils.class);
+         MockedStatic<Dialog> dialogMock = mockStatic(Dialog.class);
+         MockedConstruction<FileChooser> chooser =
+                 simularSeletor(existente)) {
+
+        appMock.when(QueleaApp::get).thenReturn(app);
+        propsMock.when(QueleaProperties::get).thenReturn(props);
+        utilsMock.when(Utils::isWindows).thenReturn(false);
+
+        dialogMock.when(() ->
+                Dialog.buildConfirmation(anyString(), anyString())
+        ).thenReturn(builder);
+
+        new ScheduleSaver().saveSchedule(false, null);
+
+        verify(dialog).showAndWait();
+
+        if (confirmar) {
+            verify(schedule).setFile(existente);
+        } else {
+            verify(schedule).setFile(isNull());
+            verify(schedule, never()).writeToFile();
+        }
     }
+}
 
     private static QueleaApp criarApp(Schedule schedule) {
         QueleaApp app = mock(QueleaApp.class, RETURNS_DEEP_STUBS);

@@ -12,6 +12,7 @@ plugins {
     id 'edu.sc.seis.launch4j' version '4.0.0'
     id 'com.github.ben-manes.versions' version '0.53.0'
     id 'com.bmuschko.izpack' version '3.2'
+    id 'info.solidsoft.pitest' version '1.19.0'
 }
 
 configurations.all {
@@ -345,4 +346,45 @@ tasks.named("izPackCreateInstaller") {
 
 tasks.named('test') {
     useJUnitPlatform()
+}
+
+apply plugin: 'jacoco'
+
+jacoco {
+    toolVersion = "0.8.14"
+}
+
+tasks.named('test') {
+    finalizedBy tasks.named('jacocoTestReport')
+}
+
+tasks.named('jacocoTestReport') {
+    dependsOn tasks.named('test')
+    reports {
+        html.required = true
+        xml.required = true
+    }
+}
+
+jacoco {
+    toolVersion = "0.8.15"
+}
+
+tasks.named('test') {
+    jacoco {
+        includes = ['org.quelea.data.*']
+    }
+}
+
+tasks.named('jacocoTestReport') {
+    doNotTrackState("Relatorio em pasta sincronizada pelo OneDrive")
+}
+
+pitest {
+    junit5PluginVersion = '1.2.3'
+    targetClasses = ['org.quelea.data.ScheduleSaver*']
+    targetTests = ['org.quelea.data.ScheduleSaver*Test']
+    threads = 2
+    outputFormats = ['HTML', 'XML']
+    timestampedReports = false
 }

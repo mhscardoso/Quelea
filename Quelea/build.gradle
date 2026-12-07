@@ -95,9 +95,13 @@ tasks.register('createQueleaExe64', edu.sc.seis.launch4j.tasks.Launch4jLibraryTa
 }
 
 tasks.register('downloadGStreamer') {
-    def f = new File('gs.msi')
-    if (!f.exists()) {
-        new URL('https://gstreamer.freedesktop.org/data/pkg/windows/1.26.6/msvc/gstreamer-1.0-msvc-x86_64-1.26.6.msi').withInputStream { i -> f.withOutputStream { it << i } }
+    doLast {
+        def f = new File('gs.msi')
+        if (!f.exists()) {
+            new URL('https://gstreamer.freedesktop.org/data/pkg/windows/1.26.6/msvc/gstreamer-1.0-msvc-x86_64-1.26.6.msi').withInputStream { i ->
+                f.withOutputStream { it << i }
+            }
+        }
     }
 }
 
@@ -299,9 +303,30 @@ dependencies {
 
 }
 
-test {
+sourceSets {
+    integrationTest {
+        java.srcDir file('src/integrationTest/java')
+        compileClasspath += sourceSets.main.output
+        runtimeClasspath += sourceSets.main.output
+    }
+}
+
+configurations {
+    integrationTestImplementation.extendsFrom testImplementation
+    integrationTestRuntimeOnly.extendsFrom testRuntimeOnly
+}
+
+tasks.register('integrationTest', Test) {
+    group = 'verification'
+    description = 'Executa os testes de integração.'
+
+    dependsOn tasks.named('integrationTestClasses')
+
+    testClassesDirs = sourceSets.integrationTest.output.classesDirs
+    classpath = sourceSets.integrationTest.runtimeClasspath
+
     useJUnitPlatform()
-    failOnNoDiscoveredTests = false
+    shouldRunAfter tasks.named('test')
 }
 
 jar {

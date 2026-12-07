@@ -1,6 +1,5 @@
 package org.quelea.data;
 
-import javafx.application.Platform;
 import javafx.collections.FXCollections;
 import javafx.stage.FileChooser;
 import org.junit.jupiter.api.BeforeAll;
@@ -27,7 +26,7 @@ import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.ArgumentMatchers.anyBoolean;
 import java.nio.file.Path;
 import java.util.Objects;
-
+import javafx.application.Platform;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
 
@@ -40,7 +39,7 @@ class ScheduleSaverCaminhosTest {
     static void inicializar() {
         QueleaProperties.init(System.getProperty("user.home"));
         try {
-            Platform.startup(() -> {});
+        Platform.startup(() -> {});
         } catch (IllegalStateException e) {
             // JavaFX já inicializado.
         }

@@ -111,9 +111,14 @@ public class ChordTransposer {
         chord = (letter == 'H' ? 'B' : letter) + chord.substring(1);
         String localTail;
         if(chord.length() > 1) {
-            if(Character.toLowerCase(chord.charAt(1)) == 'b' || chord.charAt(1) == '#') {
+            char second = chord.charAt(1);
+            if(second == 'b' || second == 'B' || second == '♭') {
                 localTail = chord.substring(2);
-                chord = chord.substring(0, 2);
+                chord = chord.charAt(0) + "b";
+            }
+            else if(second == '#' || second == '♯') {
+                localTail = chord.substring(2);
+                chord = chord.charAt(0) + "#";
             }
             else {
                 localTail = chord.substring(1);

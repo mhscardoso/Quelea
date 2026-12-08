@@ -245,12 +245,14 @@ public class ChordTransposerTest {
 
     @Test // Caso 37: Bemol Unicode (♭) equivale a "b": B♭ + 2 = C.
           // Oráculo: LineTypeChecker aceita ♭ como cifra válida, então o transpositor precisa aceitá-lo.
+          // Defeito D-2: na primeira execução retornou "C#♭". Corrigido com a normalização dos acidentes (D-2, D-3, D-7).
     void testLimite_2() {
         assertEquals("C", transpose("B♭", 2, null));
     }
 
     @Test // Caso 38: Sustenido Unicode (♯) equivale a "#": E♯ (= F) + 2 = G.
           // Oráculo: LineTypeChecker aceita ♯ como cifra válida, então o transpositor precisa aceitá-lo.
+          // Defeito D-3: na primeira execução retornou "F#♯". Corrigido com a normalização dos acidentes (D-2, D-3, D-7).
     void testLimite_3() {
         assertEquals("G", transpose("E♯", 2, null));
     }
@@ -383,6 +385,7 @@ public class ChordTransposerTest {
 
     @Test // Caso 59: Bemol digitado em maiúscula ("CB" = Cb = B): CB + 2 = C#.
           // Oráculo: o próprio código aceita 'B' maiúsculo como bemol na 2ª posição, então "CB" deve ser Cb.
+          // Defeito D-7: na primeira execução retornou "Bb". Corrigido com a normalização dos acidentes (D-2, D-3, D-7).
     void testInvalido_1() {
         assertEquals("C#", transpose("CB", 2, null));
     }

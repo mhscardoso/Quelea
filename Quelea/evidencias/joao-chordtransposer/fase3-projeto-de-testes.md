@@ -136,3 +136,13 @@ Resumo: 9 defeitos unitários no `ChordTransposer` (D-1 a D-9), 1 defeito de int
 - `primeira-execucao/unitarios/index.html`: relatório JUnit do pacote `org.quelea.data.chord` (70 casos, 13 reprovados);
 - `primeira-execucao/integracao/index.html`: relatório JUnit da integração (6 casos, 2 reprovados);
 - `primeira-execucao/jacoco/org.quelea.data.chord/index.html`: cobertura JaCoCo (63/76 arestas do `ChordTransposer`).
+
+## 6. Depois da primeira execução
+
+Os defeitos acima foram corrigidos, um commit por causa-raiz, e os casos reprovados continuam na suíte como testes de regressão. As correções criaram três casos novos:
+
+- caso 62 (`C/X` +2 = `D/X`), para o caminho "baixo não reconhecido" criado pela correção de D-9;
+- P5 (`C G//chords` +2 = `D A`), que protege a remoção da marcação `//chords`;
+- P6 (`H    B♭    E♯m` +2 = `C#    C    Gm`), o D-10 no nível unitário.
+
+Resultados: `fase4-correcao.md` (correções e cobertura), `fase5-mutacao.md`, `fase6-integracao.md` e `fase7-e2e.md`. Texto do relatório: `relatorio-joao.md`.

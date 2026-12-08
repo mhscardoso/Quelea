@@ -17,13 +17,28 @@
  */
 package org.quelea.data.chord;
 
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+
 /**
  * Transposes a line of chords down or up a certain amount of semitones.
  * @author Michael
  */
 public class ChordLineTransposer {
 
-    private String line;
+    /**
+     * A chord token: letters, digits, accidentals (including the Unicode ♭
+     * and ♯) and the slash of an inverted bass. Anything else (spaces,
+     * brackets, hyphens) is kept exactly where it is.
+     */
+    private static final Pattern CHORD = Pattern.compile("[A-Za-z0-9#/♭♯]+");
+    /**
+     * Repeat marks such as "x2" or "2x", which LineTypeChecker also ignores
+     * in a chord line. They are kept unchanged.
+     */
+    private static final Pattern REPEAT = Pattern.compile("[xX][0-9]+|[0-9]+[xX]");
+
+    private final String line;
 
     /**
      * Create a new chord line transposer.
@@ -43,34 +58,21 @@ public class ChordLineTransposer {
      * @return the transposed line.
      */
     public String transpose(int semitones, String newKey) {
-        boolean startSpace = line.startsWith(" ");
-        boolean chordsComment = line.endsWith("//chords");
-        if(!startSpace) {
-            line = " " + line;
+        String chords = line;
+        if(chords.endsWith("//chords")) {
+            chords = chords.substring(0, chords.indexOf("//chords"));
         }
-        if(chordsComment) {
-            line = line.substring(0,line.indexOf("//chords"));
-        }
-        String[] chords = line.split("\\s+");
-        String[] whitespace = line.split("[A-Za-z0-9#/]+");
+        Matcher matcher = CHORD.matcher(chords);
         StringBuilder ret = new StringBuilder();
-        for (int i = 0; i < chords.length; i++) {
-            ret.append(new ChordTransposer(chords[i]).transpose(semitones, newKey));
-            if (i < whitespace.length) {
-                ret.append(whitespace[i]);
-            }
+        while(matcher.find()) {
+            String token = matcher.group();
+            String transposed = REPEAT.matcher(token).matches()
+                    ? token
+                    : new ChordTransposer(token).transpose(semitones, newKey);
+            matcher.appendReplacement(ret, Matcher.quoteReplacement(transposed));
         }
-        if(!startSpace) {
-            line = line.substring(1);
-        }
-        String str = ret.toString();
-        if(!startSpace) {
-            str = str.substring(1);
-        }
-        if(chordsComment) {
-            line = line + "//chords";
-        }
-        return str;
+        matcher.appendTail(ret);
+        return ret.toString();
     }
 
 }

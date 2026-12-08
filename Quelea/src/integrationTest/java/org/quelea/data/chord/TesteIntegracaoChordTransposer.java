@@ -137,6 +137,7 @@ class TesteIntegracaoChordTransposer {
 
     @Test
     @DisplayName("I4: cifras com H, ♭ e ♯ aceitas pelo LineTypeChecker são transpostas pela linha")
+    // Reprovado na primeira execução: defeitos D-1 a D-3 (ChordTransposer) e D-10 (ChordLineTransposer).
     void notacaoAlternativaNaLinha() {
         String linha = "H    B♭    E♯m";
         assertTrue(ehCifra(linha), "O LineTypeChecker aceita H, ♭ e ♯ como cifras");
@@ -168,6 +169,7 @@ class TesteIntegracaoChordTransposer {
 
     @Test
     @DisplayName("I6: linha de cifras entre parênteses e com \"x2\" é transposta sem corromper a linha (issue #3)")
+    // Reprovado na primeira execução (issue #3); corrigido em fix(ChordLineTransposer).
     void linhaComParentesesERepeticao() {
         String linhaDeCifras = "   ( Am   E   F )   x2";
         String musica = String.join("\n", "Chorus", linhaDeCifras, "Glória, glória, aleluia");

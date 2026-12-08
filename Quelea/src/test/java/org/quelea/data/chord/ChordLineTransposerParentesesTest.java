@@ -16,6 +16,10 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * (e os espaços) exatamente onde estavam.
  *
  * Os testes usam tom de destino Cm (+3 a partir de Am), em que a grafia é bemol.
+ *
+ * P1 a P4 reprovaram na primeira execução (ver fase3-projeto-de-testes.md) e foram
+ * corrigidos em fix(ChordLineTransposer), que passou a substituir só os tokens de
+ * acorde da linha. P5 e P6 protegem comportamentos que a correção precisava manter.
  */
 public class ChordLineTransposerParentesesTest {
 
@@ -43,5 +47,15 @@ public class ChordLineTransposerParentesesTest {
     @Test // Caso P4 (issue #3): hífen e marcação de repetição "x2" ficam intactos
     void testHifenERepeticao() {
         assertEquals("Cm - G   x2", transporLinha("Am - E   x2", 3, "Cm"));
+    }
+
+    @Test // Caso P5: marcação "//chords" no fim da linha é removida, como antes da correção
+    void testMarcacaoChords() {
+        assertEquals("D A", new ChordLineTransposer("C G//chords").transpose(2, null));
+    }
+
+    @Test // Caso P6 (D-10): ♭ e ♯ Unicode fazem parte da cifra e não vazam para os espaços
+    void testAcidentesUnicode() {
+        assertEquals("C#    C    Gm", transporLinha("H    B♭    E♯m", 2, null));
     }
 }

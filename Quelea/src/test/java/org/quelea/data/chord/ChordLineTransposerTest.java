@@ -27,12 +27,11 @@ import static org.mockito.Mockito.when;
  */
 public class ChordLineTransposerTest {
 
-    /** Cria o dublê: devolve "[acorde]" ou "" para o token vazio do início da linha. */
+    /** Cria o dublê: cada acorde "transposto" vira "[acorde]". */
     private MockedConstruction<ChordTransposer> mockTransposer() {
         return mockConstruction(ChordTransposer.class, (mock, context) -> {
             String chord = (String) context.arguments().get(0);
-            String result = chord.isEmpty() ? "" : "[" + chord + "]";
-            when(mock.transpose(anyInt(), any())).thenReturn(result);
+            when(mock.transpose(anyInt(), any())).thenReturn("[" + chord + "]");
         });
     }
 
@@ -42,7 +41,9 @@ public class ChordLineTransposerTest {
             String result = new ChordLineTransposer("C  G").transpose(2, "D");
 
             assertEquals("[C]  [G]", result);
-            assertEquals(3, mocked.constructed().size()); // token vazio inicial + C + G
+            // Só os acordes C e G são delegados. Antes da correção da issue #3, o split("\s+")
+            // criava também um ChordTransposer para o token vazio do início da linha (eram 3).
+            assertEquals(2, mocked.constructed().size());
         }
     }
 

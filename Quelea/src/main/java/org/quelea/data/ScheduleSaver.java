@@ -65,13 +65,23 @@ public class ScheduleSaver {
                 }
                 if (selectedFile.exists() && !Utils.isWindows()) {
                     yes = false;
-                    Dialog confirm = Dialog.buildConfirmation(LabelGrabber.INSTANCE.getLabel("overwrite.text"), selectedFile.getName() + " " + LabelGrabber.INSTANCE.getLabel("already.exists.overwrite.label")).addYesButton(t -> yes = true).addNoButton(t -> {}).build();
+                    Dialog confirm = Dialog.buildConfirmation(
+                            LabelGrabber.INSTANCE.getLabel("overwrite.text"),
+                            selectedFile.getName() + " " + LabelGrabber.INSTANCE.getLabel("already.exists.overwrite.label"))
+                            .addYesButton(t -> yes = true)
+                            .addNoButton(t -> {})
+                            .build();
+
                     confirm.showAndWait();
-                    if (!yes) {
-                        selectedFile = null;
+
+                    if (yes) {
+                        schedule.setFile(selectedFile);
+                    } else {
+                        schedule.setFile(null);
                     }
+                } else {
+                    schedule.setFile(selectedFile);
                 }
-                schedule.setFile(selectedFile);
             }
         }
         final StatusPanel statusPanel = QueleaApp.get().getStatusGroup().addPanel(LabelGrabber.INSTANCE.getLabel("saving.schedule"));

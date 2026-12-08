@@ -106,7 +106,9 @@ public class ChordTransposer {
         if(chord == null || chord.isEmpty()) {
             return new ChordTail("", "");
         }
-        chord = Character.toUpperCase(chord.charAt(0)) + chord.substring(1);
+        char letter = Character.toUpperCase(chord.charAt(0));
+        //German notation: H is B.
+        chord = (letter == 'H' ? 'B' : letter) + chord.substring(1);
         String localTail;
         if(chord.length() > 1) {
             if(Character.toLowerCase(chord.charAt(1)) == 'b' || chord.charAt(1) == '#') {
@@ -173,19 +175,29 @@ public class ChordTransposer {
             return chord;
         }
         int index = TRANSPOSE_STEPS.indexOf(chord);
-        index += semitones;
-        index %= TRANSPOSE_STEPS.size();
+        String transposedChord;
         if(index < 0) {
-            index = TRANSPOSE_STEPS.size() + index;
+            //Not a known note: leave it unchanged.
+            transposedChord = chord;
         }
-        String transposedChord = TRANSPOSE_STEPS.get(index);
-        if(newKey != null) {
-            transposedChord = toSharpFlat(isSharpKey(newKey), transposedChord);
+        else {
+            index += semitones;
+            index %= TRANSPOSE_STEPS.size();
+            if(index < 0) {
+                index = TRANSPOSE_STEPS.size() + index;
+            }
+            transposedChord = TRANSPOSE_STEPS.get(index);
+            if(newKey != null) {
+                transposedChord = toSharpFlat(isSharpKey(newKey), transposedChord);
+            }
         }
         transposedChord += tail;
         boolean sharpKey = isSharpKey(transposedChord);
         if(chord2 != null) {
             index = TRANSPOSE_STEPS.indexOf(chord2);
+            if(index < 0) {
+                return transposedChord + "/" + chord2 + tail2;
+            }
             index += semitones;
             index %= TRANSPOSE_STEPS.size();
             if(index < 0) {

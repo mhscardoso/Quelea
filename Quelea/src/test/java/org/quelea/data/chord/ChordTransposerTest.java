@@ -9,6 +9,8 @@ import static org.junit.jupiter.api.Assertions.*;
  * Os casos seguem a ordem dos "Itens a serem testados" do Plano de Testes (seção 2.6).
  * Cada caso tem entrada e resultado esperado derivado de um oráculo:
  * O1 (teoria musical), O2 (contrato com LineTypeChecker) ou O3 (robustez).
+ * Os casos reprovados na primeira execução foram registrados como defeitos
+ * (D-1 a D-9) e permanecem aqui como testes de regressão.
  */
 public class ChordTransposerTest {
 
@@ -236,6 +238,7 @@ public class ChordTransposerTest {
 
     @Test // Caso 36: Nota H (notação alemã) é lida como B: H + 2 = C#.
           // Oráculo: LineTypeChecker aceita H como cifra válida, então o transpositor precisa aceitá-la.
+          // Defeito D-1: na primeira execução retornou "Bb". Corrigido junto com D-9 (nota H e letra inválida).
     void testLimite_1() {
         assertEquals("C#", transpose("H", 2, null));
     }
@@ -394,7 +397,19 @@ public class ChordTransposerTest {
     @Test // Caso 61: Letra fora de A–G ("X") volta inalterada.
           // Oráculo: requisito de robustez — entrada malformada não pode ser corrompida
           // silenciosamente (letra inválida volta inalterada).
+          // Defeito D-9: na primeira execução retornou "Bb". Corrigido junto com D-1 (nota H e letra inválida).
     void testInvalido_3() {
         assertEquals("X", transpose("X", 2, null));
+    }
+
+    // ---------------------------------------------------------------
+    // Item 15: Caminhos introduzidos pelas correções
+    // ---------------------------------------------------------------
+
+    @Test // Caso 62: Baixo com letra fora de A–G volta inalterado e o acorde principal é transposto.
+          // Oráculo: requisito de robustez (letra inválida volta inalterada; o baixo não é descartado).
+          // Criado porque a correção de D-9 introduziu o caminho "baixo não reconhecido".
+    void testCorrecao_1() {
+        assertEquals("D/X", transpose("C/X", 2, null));
     }
 }

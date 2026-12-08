@@ -7,8 +7,8 @@ import static org.junit.jupiter.api.Assertions.*;
 /**
  * Testes unitários da classe ChordTransposer.
  * Os casos seguem a ordem dos "Itens a serem testados" do Plano de Testes (seção 2.6).
- * Os casos marcados como DEFEITO PROVÁVEL devem falhar na implementação atual e
- * serão classificados na triagem (seção 2.3).
+ * Cada caso tem entrada e resultado esperado derivado de um oráculo:
+ * O1 (teoria musical), O2 (contrato com LineTypeChecker) ou O3 (robustez).
  */
 public class ChordTransposerTest {
 
@@ -231,39 +231,170 @@ public class ChordTransposerTest {
     }
 
     // ---------------------------------------------------------------
-    // Item 9: Casos de limite e defeitos prováveis
+    // Item 9: Casos de limite (notação alternativa e barra sem acorde)
     // ---------------------------------------------------------------
 
-    @Test // Caso 36: DEFEITO - nota H (notação alemã) aceita pelo LineTypeChecker.
-          // Esperado: tratar como B (H + 2 = C#) ou retornar a entrada inalterada.
-          // Observado: "Bb" (indexOf retorna -1 e o índice vira 1 silenciosamente).
+    @Test // Caso 36: Nota H (notação alemã) é lida como B: H + 2 = C#.
+          // Oráculo: LineTypeChecker aceita H como cifra válida, então o transpositor precisa aceitá-la.
     void testLimite_1() {
-        String result = transpose("H", 2, null);
-        assertTrue("C#".equals(result) || "H".equals(result),
-                "Resultado inesperado para nota H: " + result);
+        assertEquals("C#", transpose("H", 2, null));
     }
 
-    @Test // Caso 37: DEFEITO - símbolo Unicode ♭ aceito pelo LineTypeChecker.
-          // Esperado: B♭ + 2 = C. Observado: "C#♭" (♭ é tratado como sufixo).
+    @Test // Caso 37: Bemol Unicode (♭) equivale a "b": B♭ + 2 = C.
+          // Oráculo: LineTypeChecker aceita ♭ como cifra válida, então o transpositor precisa aceitá-lo.
     void testLimite_2() {
         assertEquals("C", transpose("B♭", 2, null));
     }
 
-    @Test // Caso 38: DEFEITO - símbolo Unicode ♯ aceito pelo LineTypeChecker.
-          // Esperado: E♯ + 2 = G. Observado: "F#♯" (♯ é tratado como sufixo).
+    @Test // Caso 38: Sustenido Unicode (♯) equivale a "#": E♯ (= F) + 2 = G.
+          // Oráculo: LineTypeChecker aceita ♯ como cifra válida, então o transpositor precisa aceitá-lo.
     void testLimite_3() {
         assertEquals("G", transpose("E♯", 2, null));
     }
 
-    @Test // Caso 39: DEFEITO - barra sem baixo ("C/") lança ArrayIndexOutOfBoundsException.
-          // Esperado: não lançar exceção (tratar como "C").
+    @Test // Caso 39: Barra sem baixo ("C/") é tratada como "C": C/ + 2 = D, sem exceção.
+          // Oráculo: requisito de robustez — entrada malformada não pode lançar exceção.
     void testLimite_4() {
-        assertDoesNotThrow(() -> transpose("C/", 2, null));
+        assertEquals("D", assertDoesNotThrow(() -> transpose("C/", 2, null)));
     }
 
-    @Test // Caso 40: DEFEITO - entrada composta só pela barra ("/") lança exceção.
-          // Esperado: não lançar exceção.
+    @Test // Caso 40: Entrada composta só pela barra ("/") não lança exceção e devolve "".
+          // Oráculo: requisito de robustez — entrada malformada não pode lançar exceção.
     void testLimite_5() {
-        assertDoesNotThrow(() -> transpose("/", 2, null));
+        assertEquals("", assertDoesNotThrow(() -> transpose("/", 2, null)));
+    }
+
+    // ---------------------------------------------------------------
+    // Item 10: Faixas de semitons (classes de equivalência e valor limite)
+    // Partições: < -12 | -12..-1 | 0 | 1..11 | >= 12 | extremos de int
+    // ---------------------------------------------------------------
+
+    @Test // Caso 41: Logo abaixo de -12 (C - 13 = B)
+    void testFaixaSemitons_1() {
+        assertEquals("B", transpose("C", -13, null));
+    }
+
+    @Test // Caso 42: Limite inferior da faixa negativa curta (C - 11 = C#)
+    void testFaixaSemitons_2() {
+        assertEquals("C#", transpose("C", -11, null));
+    }
+
+    @Test // Caso 43: Limite superior da faixa positiva curta (C + 11 = B)
+    void testFaixaSemitons_3() {
+        assertEquals("B", transpose("C", 11, null));
+    }
+
+    @Test // Caso 44: Logo acima de 12 (C + 13 = C#)
+    void testFaixaSemitons_4() {
+        assertEquals("C#", transpose("C", 13, null));
+    }
+
+    @Test // Caso 45: Múltiplos de oitava (+24 e -24) retornam o mesmo acorde
+    void testFaixaSemitons_5() {
+        assertEquals("C", transpose("C", 24, null));
+        assertEquals("C", transpose("C", -24, null));
+    }
+
+    @Test // Caso 46: Menor int possível (Integer.MIN_VALUE ≡ +4 mod 12 → C vira E)
+    void testFaixaSemitons_6() {
+        assertEquals("E", transpose("C", Integer.MIN_VALUE, null));
+    }
+
+    @Test // Caso 47: Maior int possível (Integer.MAX_VALUE ≡ +7 mod 12): C vira G.
+          // Oráculo: teoria musical — transpor n semitons equivale a transpor n mod 12.
+    void testFaixaSemitons_7() {
+        assertEquals("G", transpose("C", Integer.MAX_VALUE, null));
+    }
+
+    // ---------------------------------------------------------------
+    // Item 11: Tabela de decisão da grafia pelo tom de destino
+    // (tom sustenido/bemol × resultado sustenido/bemol/natural)
+    // ---------------------------------------------------------------
+
+    @Test // Caso 48: Tom sustenido (E) + resultado bemol (Ab) → converte para G#
+    void testDecisaoGrafia_1() {
+        assertEquals("G#", transpose("C", 8, "E"));
+    }
+
+    @Test // Caso 49: Tom sustenido (D) + resultado natural fora da lista (F) → mantém F
+    void testDecisaoGrafia_2() {
+        assertEquals("F", transpose("C", 5, "D"));
+    }
+
+    @Test // Caso 50: Tom bemol (F) + resultado sustenido (C#) → converte para Db
+    void testDecisaoGrafia_3() {
+        assertEquals("Db", transpose("C", 1, "F"));
+    }
+
+    @Test // Caso 51: Tom menor da lista (Am) + resultado bemol (Bb) → converte para A#
+    void testDecisaoGrafia_4() {
+        assertEquals("A#", transpose("C", 10, "Am"));
+    }
+
+    @Test // Caso 52: Tom natural da lista (C) + resultado sustenido (C#) → mantém C#
+    void testDecisaoGrafia_5() {
+        assertEquals("C#", transpose("C", 1, "C"));
+    }
+
+    // ---------------------------------------------------------------
+    // Item 12: Baixo invertido — caminhos complementares
+    // ---------------------------------------------------------------
+
+    @Test // Caso 53: Acorde principal bemol converte baixo C# para Db (A/C + 1 = Bb/Db)
+    void testBaixoComplementar_1() {
+        assertEquals("Bb/Db", transpose("A/C", 1, null));
+    }
+
+    @Test // Caso 54: Acorde principal bemol converte baixo F# para Gb (D/F + 1 = Eb/Gb)
+    void testBaixoComplementar_2() {
+        assertEquals("Eb/Gb", transpose("D/F", 1, null));
+    }
+
+    @Test // Caso 55: Transposição negativa com volta no ciclo também no baixo (C/A - 5 = G/E)
+    void testBaixoComplementar_3() {
+        assertEquals("G/E", transpose("C/A", -5, null));
+    }
+
+    @Test // Caso 56: Sufixo no baixo é preservado (C/Em7 + 2 = D/F#m7)
+    void testBaixoComplementar_4() {
+        assertEquals("D/F#m7", transpose("C/Em7", 2, null));
+    }
+
+    // ---------------------------------------------------------------
+    // Item 13: Normalização — casos complementares
+    // ---------------------------------------------------------------
+
+    @Test // Caso 57: D# é normalizado para Eb
+    void testNormalizacaoComplementar_1() {
+        assertEquals("Eb", transpose("D#", 0, null));
+    }
+
+    @Test // Caso 58: Minúscula com sustenido e sufixo (c#m + 2 = Ebm)
+    void testNormalizacaoComplementar_2() {
+        assertEquals("Ebm", transpose("c#m", 2, null));
+    }
+
+    // ---------------------------------------------------------------
+    // Item 14: Entradas inválidas e notação alternativa — complementares
+    // ---------------------------------------------------------------
+
+    @Test // Caso 59: Bemol digitado em maiúscula ("CB" = Cb = B): CB + 2 = C#.
+          // Oráculo: o próprio código aceita 'B' maiúsculo como bemol na 2ª posição, então "CB" deve ser Cb.
+    void testInvalido_1() {
+        assertEquals("C#", transpose("CB", 2, null));
+    }
+
+    @Test // Caso 60: Só o baixo ("/G"): o baixo é transposto, /G + 2 = /A.
+          // Oráculo: requisito de robustez — entrada malformada não pode ser corrompida
+          // silenciosamente (o baixo não pode ser descartado).
+    void testInvalido_2() {
+        assertEquals("/A", transpose("/G", 2, null));
+    }
+
+    @Test // Caso 61: Letra fora de A–G ("X") volta inalterada.
+          // Oráculo: requisito de robustez — entrada malformada não pode ser corrompida
+          // silenciosamente (letra inválida volta inalterada).
+    void testInvalido_3() {
+        assertEquals("X", transpose("X", 2, null));
     }
 }

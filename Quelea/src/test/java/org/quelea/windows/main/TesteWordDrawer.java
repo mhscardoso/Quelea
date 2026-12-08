@@ -6,11 +6,11 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.stream.Collectors;
 import javafx.scene.image.ImageView;
+import javafx.scene.shape.Rectangle;
 import javafx.scene.text.Font;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
-import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.mockito.MockedStatic;
 import org.quelea.data.ThemeDTO;
@@ -30,8 +30,6 @@ import static org.mockito.Mockito.*;
  * As larguras usam a fonte instalada em tempo de execução, evitando depender de
  * medidas específicas de um sistema operacional. Não testa a renderização visual.
  *
- * Os testes com a tag "defeito-conhecido" expressam o resultado desejado e ficam
- * ativos: sua falha expõe uma limitação da implementação, não deve ser ocultada.
  * A região central de containsNotAtEnd segue o cálculo atual (remoção de 20%
  * de cada ponta, com truncamento), apesar do comentário mencionar 80% centrais.
  *
@@ -92,7 +90,6 @@ class TesteWordDrawer {
     }
 
     @Test
-    @Tag("defeito-conhecido")
     @DisplayName("Quebra: palavra longa não deve gerar uma linha vazia antes do conteúdo")
     void palavraLongaNaoCriaLinhaVazia() {
         WrapTextResult result = drawer.normalWrapText(FONT, "extraordinariamente", 5, 100);
@@ -100,7 +97,6 @@ class TesteWordDrawer {
     }
 
     @Test
-    @Tag("defeito-conhecido")
     @DisplayName("Quebra: palavra indivisível deve caber quando há uma fonte mínima viável")
     void palavraLongaCabeNaArea() {
         String word = "extraordinariamente";
@@ -188,7 +184,6 @@ class TesteWordDrawer {
     }
 
     @Test
-    @Tag("defeito-conhecido")
     @DisplayName("Ajuste: quebra com fonte inicial 1 não deve produzir tamanho inferior a 1")
     void quebraRespeitaFonteMinima() {
         WrapTextResult result = drawer.normalWrapText(new Font(FONT.getName(), 1), "fé", 100, 1);
@@ -277,7 +272,6 @@ class TesteWordDrawer {
     }
 
     @Test
-    @Tag("defeito-conhecido")
     @DisplayName("Texto secundário: quebra interna equivale a dois elementos separados")
     void textoSecundarioComQuebrasInternas() {
         double height = new FXFontMetrics(FONT).getLineHeight() * 1.25;
@@ -288,7 +282,6 @@ class TesteWordDrawer {
     }
 
     @Test
-    @Tag("defeito-conhecido")
     @DisplayName("Texto secundário: linha vazia interna também ocupa altura")
     void textoSecundarioContaLinhaVazia() {
         double split = drawer.pickSmallFontSize(FONT, new String[]{"fé", "", "ação"}, 10000, 70);
@@ -393,6 +386,108 @@ class TesteWordDrawer {
 
     private static double width(Font font, String value) {
         return new FXFontMetrics(font).computeStringWidth(value);
+    }
+
+    @Test
+    void fundoGeometricoPreservaTamanhoAoDesenhar() {
+        Rectangle background = new Rectangle(30, 50);
+        when(canvas.getCanvasBackground()).thenReturn(background);
+        drawer.draw(mock(Displayable.class), 18);
+        assertEquals(1, drawer.drawCalls);
+        assertEquals(18, drawer.fontSize);
+        assertEquals(30, background.getWidth());
+        assertEquals(50, background.getHeight());
+    }
+
+    @Test
+    void cifrasMultiplasConsideramAsExtremidadesEAProsodiaAnterior() {
+        String chords = "Cmaj7 G";
+        String lyrics = "iiiiii";
+        int right = Math.max((int) width(FONT, "Cmaj7"),
+                (int) width(FONT, lyrics) + (int) width(FONT, "G"));
+        assertEquals(right, drawer.longestLine(FONT, lines(chords, lyrics)));
+        String previous = "Uma frase bem mais larga";
+        assertEquals((int) width(FONT, previous), drawer.longestLine(FONT, lines(previous, chords, lyrics)));
+    }
+
+    @Test
+    void fonteNaAlturaExataENoPrimeiroMeioPontoAbaixo() {
+        var text = lines("fé");
+        double exact = new FXFontMetrics(FONT).getLineHeight();
+        assertEquals(FONT.getSize(), drawer.pickFontSize(FONT, text, 10000, exact));
+        assertEquals(FONT.getSize() - 0.5, drawer.pickFontSize(FONT, text, 10000, Math.nextDown(exact)));
+    }
+
+    @Test
+    void palavraIndivisivelUsaMaiorMeioPontoQueCabe() {
+        String word = "extraordinariamente";
+        double available = width(new Font(FONT.getName(), 12.5), word);
+        WrapTextResult result = drawer.normalWrapText(FONT, word, available, 1000);
+        assertEquals(12.5, result.getFontSize());
+        assertEquals(word, content(result).trim());
+        assertEquals(1, result.getNewText().size());
+    }
+
+    @Test
+    void quebraPreservaAFonteOriginalFracionariaQuandoCabe() {
+        Font original = new Font(FONT.getName(), 12.25);
+        WrapTextResult result = drawer.normalWrapText(original, "fé", width(original, "fé"), 1000);
+        assertEquals(original.getSize(), result.getFontSize());
+        assertEquals("fé", content(result).trim());
+    }
+
+    @Test
+    void textoSecundarioContaTambemAQuebraFinal() {
+        assertEquals(drawer.pickSmallFontSize(FONT, new String[]{"fé", ""}, 1000, 45),
+                drawer.pickSmallFontSize(FONT, new String[]{"fé\n"}, 1000, 45));
+    }
+
+    @Test
+    void alturaDeDuasLinhasIncluiEspacamentoEmCadaMeioPonto() {
+        when(properties.getAdditionalLineSpacing()).thenReturn(5.0);
+        double menor = FONT.getSize() - 0.5;
+        double altura = 2 * (new FXFontMetrics(new Font(FONT.getName(), menor)).getLineHeight() + 5);
+        assertEquals(menor, drawer.pickFontSize(FONT, lines("fé", "luz"), 1000, altura));
+        assertEquals(menor, drawer.pickSmallFontSize(FONT, new String[]{"fé\nluz"}, 1000, altura));
+        assertTrue(drawer.pickSmallFontSize(FONT, new String[]{"fé\nluz"}, 1000, Math.nextDown(altura)) < menor);
+    }
+
+    @Test
+    void larguraExataPreservaFonteETextoSecundarioTemMinimoUm() {
+        String palavra = "esperança";
+        double largura = width(FONT, palavra);
+        assertEquals(FONT.getSize(), drawer.pickFontSize(FONT, lines(palavra), (int) largura, 1000));
+        assertEquals(FONT.getSize(), drawer.pickSmallFontSize(FONT, new String[]{palavra}, largura, 1000));
+        Font menor = new Font(FONT.getName(), 12.5);
+        double ajustada = width(menor, palavra);
+        assertEquals(12.5, drawer.pickFontSize(FONT, lines(palavra), (int) ajustada, 1000));
+        assertEquals(12.5, drawer.pickSmallFontSize(FONT, new String[]{palavra}, ajustada, 1000));
+        assertEquals(1, drawer.pickSmallFontSize(FONT, new String[]{palavra}, 0, 1000));
+    }
+
+    @Test
+    void quebraOcupaDuasLinhasNaLarguraEAlturaExatas() {
+        double largura = width(FONT, "luz");
+        double altura = 2 * new FXFontMetrics(FONT).getLineHeight();
+        WrapTextResult resultado = drawer.normalWrapText(FONT, "luz luz", largura, altura);
+        assertEquals(FONT.getSize(), resultado.getFontSize());
+        assertEquals(List.of("luz", "luz"), resultado.getNewText().stream()
+                .map(linha -> linha.getLine().trim()).toList());
+        assertTrue(drawer.normalWrapText(FONT, "luz luz", largura, Math.nextDown(altura)).getFontSize()
+                < FONT.getSize());
+        assertEquals(1, drawer.normalWrapText(FONT, "luz luz", width(FONT, "luz luz"), altura)
+                .getNewText().size());
+    }
+
+    @Test
+    void divisaoDeTextoImparConsideraOCentroArredondado() {
+        assertArrayEquals(new String[]{"ab,,", "e"}, WordDrawer.splitMiddle("ab,,e", ','));
+    }
+
+    @Test
+    void maiorLinhaPreservaAPrimeiraQuandoAsLargurasCoincidem() {
+        Font mono = Font.font("Monospaced", 20);
+        assertEquals("sol", drawer.longestLine(mono, new ArrayList<>(List.of("sol", "luz"))));
     }
 
     private static List<LyricLine> lines(String... values) {

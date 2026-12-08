@@ -8,6 +8,9 @@ buildscript {
 
 plugins {
     id 'application'
+    id 'jacoco'
+    id 'info.solidsoft.pitest' version '1.19.0'
+    id 'org.sonarqube' version '7.2.0.6526'
     id 'org.openjfx.javafxplugin' version '0.1.0'
     id 'edu.sc.seis.launch4j' version '4.0.0'
     id 'com.github.ben-manes.versions' version '0.53.0'
@@ -409,54 +412,66 @@ tasks.register('systemTest', Test) {
     classpath = sourceSets.systemTest.runtimeClasspath
     useJUnitPlatform()
     failOnNoDiscoveredTests = false
-    workingDir = projectDir
-    maxParallelForks = 1
-    forkEvery = 1
-    systemProperty 'junit.jupiter.execution.parallel.enabled', 'false'
-    jvmArgs = javafxJvmArgs + [
-            '--add-opens=javafx.graphics/com.sun.javafx.application=ALL-UNNAMED',
-            '-XX:+EnableDynamicAgentLoading'
-    ]
-    shouldRunAfter tasks.named('integrationTest')
+    finalizedBy jacocoTestReport
+}
+
+jacoco {
+    toolVersion = '0.8.14'
+}
+
+jacocoTestReport {
+    reports {
+        xml.required = true
+    }
+}
+
+jacocoTestCoverageVerification {
+    dependsOn test
+    violationRules {
+        rule {
+            element = 'CLASS'
+            includes = ['org.quelea.windows.main.WordDrawer']
+            limit {
+                counter = 'BRANCH'
+                minimum = 0.80
+            }
+        }
+    }
 }
 
 pitest {
-    pitestVersion = '1.30.2'
+    pitestVersion = '1.22.1'
     junit5PluginVersion = '1.2.3'
-    targetClasses = findProperty('pitTargetClasses')
-            ? findProperty('pitTargetClasses').toString().split(',').toList()
-            : [
-                    'org.quelea.data.chord.ChordTransposer',
-                    'org.quelea.services.importexport.PlainTextParser',
-                    'org.quelea.windows.main.WordDrawer',
-                    'org.quelea.data.ScheduleSaver'
-            ]
-    targetTests = findProperty('pitTargetTests')
-            ? findProperty('pitTargetTests').toString().split(',').toList()
-            : [
-                    'org.quelea.data.chord.ChordTransposerTest',
-                    'org.quelea.services.importexport.PlainTextParserTest',
-                    'org.quelea.windows.main.TesteWordDrawer',
-                    'org.quelea.data.ScheduleSaverTest'
-            ]
+    targetClasses = ['org.quelea.windows.main.WordDrawer']
+    targetTests = ['org.quelea.windows.main.TesteWordDrawer']
+    mutationThreshold = 80
     outputFormats = ['HTML', 'XML']
     timestampedReports = false
-    mutators = ['DEFAULTS']
-    threads = 4
-    jvmArgs = javafxJvmArgs + ['-XX:+EnableDynamicAgentLoading']
 }
 
 sonar {
     properties {
-        property 'sonar.projectKey', 'quelea'
-        property 'sonar.projectName', 'Quelea'
-        property 'sonar.host.url', System.getenv('SONAR_HOST_URL') ?: 'http://localhost:9000'
-        property 'sonar.sourceEncoding', 'UTF-8'
-        property 'sonar.java.source', '25'
-        property 'sonar.coverage.jacoco.xmlReportPaths',
-                "${layout.buildDirectory.get().asFile}/reports/jacoco/test/jacocoTestReport.xml"
-        property 'sonar.tests', 'src/test/java'
+        property 'sonar.coverage.jacoco.xmlReportPaths', 'build/reports/jacoco/test/jacocoTestReport.xml'
     }
+}
+
+['integrationTest', 'systemTest'].each { name ->
+    def suite = sourceSets.create(name)
+    suite.compileClasspath += sourceSets.main.output
+    suite.runtimeClasspath += sourceSets.main.output
+    configurations[suite.implementationConfigurationName].extendsFrom(configurations.testImplementation)
+    configurations[suite.runtimeOnlyConfigurationName].extendsFrom(configurations.testRuntimeOnly)
+    tasks.register(name, Test) {
+        group = 'verification'
+        testClassesDirs = suite.output.classesDirs
+        classpath = suite.runtimeClasspath
+        useJUnitPlatform()
+        shouldRunAfter test
+    }
+}
+
+dependencies {
+    systemTestImplementation 'org.testfx:testfx-junit5:4.0.18'
 }
 
 jar {

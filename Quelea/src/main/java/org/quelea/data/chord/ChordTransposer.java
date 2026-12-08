@@ -1,25 +1,24 @@
-/* 
+/*
  * This file is part of Quelea, free projection software for churches.
- * 
- * 
+ *
+ *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
  * the Free Software Foundation, either version 3 of the License, or
  * (at your option) any later version.
- * 
+ *
  * This program is distributed in the hope that it will be useful,
  * but WITHOUT ANY WARRANTY; without even the implied warranty of
  * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
  * GNU General Public License for more details.
- * 
+ *
  * You should have received a copy of the GNU General Public License
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
 package org.quelea.data.chord;
 
-import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.List;
+import java.util.Map;
 
 /**
  * Transposes a chord down or up a certain number of semitones.
@@ -34,8 +33,8 @@ public class ChordTransposer {
      */
     private static class ChordTail {
 
-        private String chord;
-        private String tail;
+        private final String chord;
+        private final String tail;
 
         /**
          * Create a new chord tail object.
@@ -43,7 +42,7 @@ public class ChordTransposer {
          * @param chord the chord.
          * @param tail the tail.
          */
-        public ChordTail(String chord, String tail) {
+        ChordTail(String chord, String tail) {
             this.chord = chord;
             this.tail = tail;
         }
@@ -51,12 +50,30 @@ public class ChordTransposer {
     /**
      * The most natural keys in order, starting at A.
      */
-    private static final List<String> TRANSPOSE_STEPS = new ArrayList<String>() {
-
-        {
-            addAll(Arrays.asList("A", "Bb", "B", "C", "C#", "D", "Eb", "E", "F", "F#", "G", "Ab"));
-        }
-    };
+    private static final List<String> TRANSPOSE_STEPS = List.of(
+            "A", "Bb", "B", "C", "C#", "D", "Eb", "E", "F", "F#", "G", "Ab");
+    /**
+     * "Naturalised" form of each enharmonic chord - A# is more commonly
+     * represented as Bb for instance.
+     */
+    private static final Map<String, String> NATURALISED = Map.of(
+            "A#", "Bb", "B#", "C", "Cb", "B", "Db", "C#", "D#", "Eb",
+            "E#", "F", "Fb", "E", "Gb", "F#", "G#", "Ab");
+    /**
+     * Sharp version of the flat chords that TRANSPOSE_STEPS can produce.
+     */
+    private static final Map<String, String> SHARP_OF = Map.of(
+            "Bb", "A#", "Eb", "D#", "Ab", "G#");
+    /**
+     * Flat version of the sharp chords that TRANSPOSE_STEPS can produce.
+     */
+    private static final Map<String, String> FLAT_OF = Map.of(
+            "C#", "Db", "F#", "Gb");
+    /**
+     * Keys without sharps or flats in their name that are treated as sharp.
+     */
+    private static final List<String> SHARP_KEYS = List.of(
+            "D", "E", "G", "A", "B", "C", "Em", "Bm", "Am");
     /*
      * Sometimes we have E/G# like chords, the second part (after the forward
      * slash) is the chord2, tail2 variables.
@@ -75,89 +92,54 @@ public class ChordTransposer {
         if(chord == null) {
             return;
         }
-        chord = chord.trim();
-        if(chord.contains("/")) {
-            String[] parts = chord.split("/");
-
-            ChordTail ct = sanitise(parts[0]);
-            this.chord = ct.chord;
-            tail = ct.tail;
-
+        String[] parts = chord.trim().split("/", -1);
+        ChordTail ct = sanitise(parts[0]);
+        this.chord = ct.chord;
+        tail = ct.tail;
+        if(parts.length > 1) {
             ChordTail ct2 = sanitise(parts[1]);
             chord2 = ct2.chord;
             tail2 = ct2.tail;
         }
-        else {
-            ChordTail ct = sanitise(chord);
-            this.chord = ct.chord;
-            tail = ct.tail;
-            chord2 = null;
-            tail2 = null;
-        }
     }
 
     /**
-     * Put the correct capitalisation on the input and set the tail.
+     * Put the correct capitalisation on the input and set the tail. The German
+     * "H" is read as B and the Unicode accidentals (♭, ♯) as b and #.
      *
      * @param chord the chord to sanitise
      * @return sanitised chord.
      */
-    private ChordTail sanitise(String chord) {
-        if(chord == null || chord.isEmpty()) {
+    private static ChordTail sanitise(String chord) {
+        if(chord.isEmpty()) {
             return new ChordTail("", "");
         }
-        chord = Character.toUpperCase(chord.charAt(0)) + chord.substring(1);
-        String localTail;
-        if(chord.length() > 1) {
-            if(Character.toLowerCase(chord.charAt(1)) == 'b' || chord.charAt(1) == '#') {
-                localTail = chord.substring(2);
-                chord = chord.substring(0, 2);
-            }
-            else {
-                localTail = chord.substring(1);
-                chord = chord.substring(0, 1);
+        char letter = Character.toUpperCase(chord.charAt(0));
+        String note = String.valueOf(letter == 'H' ? 'B' : letter);
+        String localTail = chord.substring(1);
+        if(!localTail.isEmpty()) {
+            String accidental = accidental(localTail.charAt(0));
+            if(!accidental.isEmpty()) {
+                note += accidental;
+                localTail = localTail.substring(1);
             }
         }
-        else {
-            localTail = "";
-        }
-        String newChord;
-        /*
-         * "Naturalise" the chords - A# is more commonly represented as Bb for
-         * instance.
-         */
-        switch(chord) {
-            case "A#":
-                newChord = "Bb";
-                break;
-            case "B#":
-                newChord = "C";
-                break;
-            case "Cb":
-                newChord = "B";
-                break;
-            case "Db":
-                newChord = "C#";
-                break;
-            case "D#":
-                newChord = "Eb";
-                break;
-            case "E#":
-                newChord = "F";
-                break;
-            case "Fb":
-                newChord = "E";
-                break;
-            case "Gb":
-                newChord = "F#";
-                break;
-            case "G#":
-                newChord = "Ab";
-                break;
-            default:
-                newChord = chord;
-        }
-        return new ChordTail(newChord, localTail);
+        return new ChordTail(NATURALISED.getOrDefault(note, note), localTail);
+    }
+
+    /**
+     * Get the accidental represented by the given character.
+     *
+     * @param c the character after the chord letter.
+     * @return "b", "#" or an empty string if the character is not an
+     * accidental.
+     */
+    private static String accidental(char c) {
+        return switch(c) {
+            case 'b', 'B', '♭' -> "b";
+            case '#', '♯' -> "#";
+            default -> "";
+        };
     }
 
     /**
@@ -169,32 +151,44 @@ public class ChordTransposer {
      * @return the new, transposed chord.
      */
     public String transpose(int semitones, String newKey) {
-        if(chord == null || chord.isEmpty()) {
-            return chord;
+        if(chord == null) {
+            return null;
         }
-        int index = TRANSPOSE_STEPS.indexOf(chord);
-        index += semitones;
-        index %= TRANSPOSE_STEPS.size();
-        if(index < 0) {
-            index = TRANSPOSE_STEPS.size() + index;
+        String transposedChord = transposeNote(chord, semitones);
+        if(transposedChord == null) {
+            transposedChord = chord;
         }
-        String transposedChord = TRANSPOSE_STEPS.get(index);
-        if(newKey != null) {
+        else if(newKey != null) {
             transposedChord = toSharpFlat(isSharpKey(newKey), transposedChord);
         }
         transposedChord += tail;
-        boolean sharpKey = isSharpKey(transposedChord);
-        if(chord2 != null) {
-            index = TRANSPOSE_STEPS.indexOf(chord2);
-            index += semitones;
-            index %= TRANSPOSE_STEPS.size();
-            if(index < 0) {
-                index = TRANSPOSE_STEPS.size() + index;
-            }
-            String transposedChord2 = TRANSPOSE_STEPS.get(index) + tail2;
-            transposedChord += "/" + toSharpFlat(sharpKey, transposedChord2);
+        if(chord2 == null || chord2.isEmpty()) {
+            return transposedChord;
         }
-        return transposedChord;
+        String transposedChord2 = transposeNote(chord2, semitones);
+        if(transposedChord2 == null) {
+            return transposedChord + "/" + chord2 + tail2;
+        }
+        return transposedChord + "/"
+                + toSharpFlat(isSharpKey(transposedChord), transposedChord2 + tail2);
+    }
+
+    /**
+     * Move a single note (as found in TRANSPOSE_STEPS) by the given number of
+     * semitones. The semitones are reduced modulo 12 first, so any int value
+     * is accepted without overflow.
+     *
+     * @param note the note to transpose.
+     * @param semitones the number of semitones, positive or negative.
+     * @return the transposed note, or null if the note is not recognised.
+     */
+    private static String transposeNote(String note, int semitones) {
+        int index = TRANSPOSE_STEPS.indexOf(note);
+        if(index < 0) {
+            return null;
+        }
+        int steps = TRANSPOSE_STEPS.size();
+        return TRANSPOSE_STEPS.get(Math.floorMod(index + semitones % steps, steps));
     }
 
     /**
@@ -207,77 +201,12 @@ public class ChordTransposer {
      * @param chord the chord to convert.
      * @return the converted chord.
      */
-    private String toSharpFlat(boolean sharp, String chord) {
-        if(sharp && isSharpKey(chord)) {
+    private static String toSharpFlat(boolean sharp, String chord) {
+        if(sharp == isSharpKey(chord)) {
             return chord;
         }
-        else if(!sharp && !isSharpKey(chord)) {
-            return chord;
-        }
-        else if(sharp && !isSharpKey(chord)) {
-            return toSharp(chord);
-        }
-        else if(!sharp && isSharpKey(chord)) {
-            return toFlat(chord);
-        }
-        //Bug in program if we reach here.
-        else {
-            throw new AssertionError("Bug with " + sharp + " and " + chord);
-        }
-    }
-
-    /**
-     * Return the sharp version of a given "flat" chord.
-     *
-     * @param chord the flat chord.
-     * @return the equivalent sharp chord.
-     */
-    private String toSharp(String chord) {
-        switch(chord) {
-            case "Db":
-                return "C#";
-            case "Eb":
-                return "D#";
-            case "Fb":
-                return "E";
-            case "Gb":
-                return "F#";
-            case "Ab":
-                return "G#";
-            case "Bb":
-                return "A#";
-            case "Cb":
-                return "B";
-            default:
-                return chord;
-        }
-    }
-
-    /**
-     * Return the flat version of a given "sharp" chord.
-     *
-     * @param chord the sharp chord.
-     * @return the equivalent flat chord.
-     */
-    private String toFlat(String chord) {
-        switch(chord) {
-            case "D#":
-                return "Eb";
-            case "E#":
-                return "F";
-            case "F#":
-                return "Gb";
-            case "G#":
-                return "Ab";
-            case "A#":
-                return "Bb";
-            case "B#":
-                return "C";
-            case "C#":
-                return "Db";
-            default:
-                return chord;
-        }
+        Map<String, String> conversion = sharp ? SHARP_OF : FLAT_OF;
+        return conversion.getOrDefault(chord, chord);
     }
 
     /**
@@ -289,19 +218,13 @@ public class ChordTransposer {
      * @param chord the chord to check.
      * @return true if the key is sharp, false if it's flat.
      */
-    private boolean isSharpKey(String chord) {
+    private static boolean isSharpKey(String chord) {
         if(chord.contains("#")) {
             return true;
         }
         if(chord.contains("b")) {
             return false;
         }
-        String[] sharpKeys = new String[]{"D", "E", "G", "A", "B", "C", "Em", "Bm", "Am"};
-        for(String key : sharpKeys) {
-            if(chord.equals(key)) {
-                return true;
-            }
-        }
-        return false;
+        return SHARP_KEYS.contains(chord);
     }
 }

@@ -188,11 +188,8 @@ public class ChordTransposer {
             transposedChord = chord;
         }
         else {
-            index += semitones;
-            index %= TRANSPOSE_STEPS.size();
-            if(index < 0) {
-                index = TRANSPOSE_STEPS.size() + index;
-            }
+            //Reduce the semitones first so index + semitones cannot overflow.
+            index = Math.floorMod(index + semitones % TRANSPOSE_STEPS.size(), TRANSPOSE_STEPS.size());
             transposedChord = TRANSPOSE_STEPS.get(index);
             if(newKey != null) {
                 transposedChord = toSharpFlat(isSharpKey(newKey), transposedChord);
@@ -206,11 +203,8 @@ public class ChordTransposer {
             if(index < 0) {
                 return transposedChord + "/" + chord2 + tail2;
             }
-            index += semitones;
-            index %= TRANSPOSE_STEPS.size();
-            if(index < 0) {
-                index = TRANSPOSE_STEPS.size() + index;
-            }
+            //Reduce the semitones first so index + semitones cannot overflow.
+            index = Math.floorMod(index + semitones % TRANSPOSE_STEPS.size(), TRANSPOSE_STEPS.size());
             String transposedChord2 = TRANSPOSE_STEPS.get(index) + tail2;
             transposedChord += "/" + toSharpFlat(sharpKey, transposedChord2);
         }

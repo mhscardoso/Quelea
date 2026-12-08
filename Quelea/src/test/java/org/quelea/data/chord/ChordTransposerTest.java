@@ -309,6 +309,7 @@ public class ChordTransposerTest {
 
     @Test // Caso 47: Maior int possível (Integer.MAX_VALUE ≡ +7 mod 12): C vira G.
           // Oráculo: teoria musical — transpor n semitons equivale a transpor n mod 12.
+          // Defeito D-6: na primeira execução retornou "Eb". Corrigido com Math.floorMod e redução prévia dos semitons.
     void testFaixaSemitons_7() {
         assertEquals("G", transpose("C", Integer.MAX_VALUE, null));
     }

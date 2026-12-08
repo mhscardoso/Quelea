@@ -60,6 +60,7 @@ Os testes de ponta a ponta exercitam a interface JavaFX com o TestFX. Ele substi
 |---|---|
 | `ChordTransposer` | [TransposeSongE2ETest](Quelea/src/systemTest/java/org/quelea/data/chord/TransposeSongE2ETest.java) |
 | `PlainTextParser` | [PlainTextImportSystemTest](Quelea/src/systemTest/java/org/quelea/services/importexport/PlainTextImportSystemTest.java) |
+| `WordDrawer` | [ProjecaoWordDrawerTest](Quelea/src/systemTest/java/org/quelea/windows/main/ProjecaoWordDrawerTest.java) |
 | `ScheduleSaver` | [ScheduleOpenE2ETest](Quelea/src/test/java/org/quelea/data/ScheduleOpenE2ETest.java) (fica em `src/test` e roda pela task `test`) |
 
 Arquivo de exemplo usado na importação: [testsExamples/test.txt](testsExamples/test.txt).

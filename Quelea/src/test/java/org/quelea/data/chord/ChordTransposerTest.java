@@ -259,12 +259,14 @@ public class ChordTransposerTest {
 
     @Test // Caso 39: Barra sem baixo ("C/") é tratada como "C": C/ + 2 = D, sem exceção.
           // Oráculo: requisito de robustez — entrada malformada não pode lançar exceção.
+          // Defeito D-4: na primeira execução lançou ArrayIndexOutOfBoundsException. Corrigido com o tratamento da barra (D-4, D-5, D-8).
     void testLimite_4() {
         assertEquals("D", assertDoesNotThrow(() -> transpose("C/", 2, null)));
     }
 
     @Test // Caso 40: Entrada composta só pela barra ("/") não lança exceção e devolve "".
           // Oráculo: requisito de robustez — entrada malformada não pode lançar exceção.
+          // Defeito D-5: na primeira execução lançou ArrayIndexOutOfBoundsException. Corrigido com o tratamento da barra (D-4, D-5, D-8).
     void testLimite_5() {
         assertEquals("", assertDoesNotThrow(() -> transpose("/", 2, null)));
     }
@@ -393,6 +395,7 @@ public class ChordTransposerTest {
     @Test // Caso 60: Só o baixo ("/G"): o baixo é transposto, /G + 2 = /A.
           // Oráculo: requisito de robustez — entrada malformada não pode ser corrompida
           // silenciosamente (o baixo não pode ser descartado).
+          // Defeito D-8: na primeira execução retornou "" (o baixo era descartado). Corrigido com o tratamento da barra (D-4, D-5, D-8).
     void testInvalido_2() {
         assertEquals("/A", transpose("/G", 2, null));
     }

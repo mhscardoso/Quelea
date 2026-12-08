@@ -77,7 +77,8 @@ public class ChordTransposer {
         }
         chord = chord.trim();
         if(chord.contains("/")) {
-            String[] parts = chord.split("/");
+            //Limit -1 keeps the empty parts of "C/", "/G" and "/".
+            String[] parts = chord.split("/", -1);
 
             ChordTail ct = sanitise(parts[0]);
             this.chord = ct.chord;
@@ -176,9 +177,10 @@ public class ChordTransposer {
      * @return the new, transposed chord.
      */
     public String transpose(int semitones, String newKey) {
-        if(chord == null || chord.isEmpty()) {
-            return chord;
+        if(chord == null) {
+            return null;
         }
+        //An empty chord (as in "/G") still has its bass transposed below.
         int index = TRANSPOSE_STEPS.indexOf(chord);
         String transposedChord;
         if(index < 0) {
@@ -198,7 +200,8 @@ public class ChordTransposer {
         }
         transposedChord += tail;
         boolean sharpKey = isSharpKey(transposedChord);
-        if(chord2 != null) {
+        //An empty bass (as in "C/") is ignored.
+        if(chord2 != null && !chord2.isEmpty()) {
             index = TRANSPOSE_STEPS.indexOf(chord2);
             if(index < 0) {
                 return transposedChord + "/" + chord2 + tail2;

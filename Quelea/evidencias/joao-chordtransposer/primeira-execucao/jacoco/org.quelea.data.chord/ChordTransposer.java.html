@@ -1,0 +1,308 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="pt"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>ChordTransposer.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">Quelea</a> &gt; <a href="index.source.html" class="el_package">org.quelea.data.chord</a> &gt; <span class="el_source">ChordTransposer.java</span></div><h1>ChordTransposer.java</h1><pre class="source lang-java linenums"><span class="fc" id="L1">/* </span>
+ * This file is part of Quelea, free projection software for churches.
+ * 
+ * 
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ * 
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ * 
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see &lt;http://www.gnu.org/licenses/&gt;.
+ */
+package org.quelea.data.chord;
+
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
+
+/**
+ * Transposes a chord down or up a certain number of semitones.
+ *
+ * @author Michael
+ */
+public class ChordTransposer {
+
+    /**
+     * Internal class containing the actual chord letter and the &quot;tail&quot;
+     * (whatever comes after the chord letter.)
+     */
+    private static class ChordTail {
+
+        private String chord;
+        private String tail;
+
+        /**
+         * Create a new chord tail object.
+         *
+         * @param chord the chord.
+         * @param tail the tail.
+         */
+<span class="fc" id="L46">        public ChordTail(String chord, String tail) {</span>
+<span class="fc" id="L47">            this.chord = chord;</span>
+<span class="fc" id="L48">            this.tail = tail;</span>
+<span class="fc" id="L49">        }</span>
+    }
+    /**
+     * The most natural keys in order, starting at A.
+     */
+<span class="fc" id="L54">    private static final List&lt;String&gt; TRANSPOSE_STEPS = new ArrayList&lt;String&gt;() {</span>
+
+        {
+<span class="fc" id="L57">            addAll(Arrays.asList(&quot;A&quot;, &quot;Bb&quot;, &quot;B&quot;, &quot;C&quot;, &quot;C#&quot;, &quot;D&quot;, &quot;Eb&quot;, &quot;E&quot;, &quot;F&quot;, &quot;F#&quot;, &quot;G&quot;, &quot;Ab&quot;));</span>
+        }
+    };
+    /*
+     * Sometimes we have E/G# like chords, the second part (after the forward
+     * slash) is the chord2, tail2 variables.
+     */
+    private String chord;
+    private String chord2;
+    private String tail;
+    private String tail2;
+
+    /**
+     * Create a new chord transposer.
+     *
+     * @param chord the chord to transpose.
+     */
+<span class="fc" id="L74">    public ChordTransposer(String chord) {</span>
+<span class="fc bfc" id="L75" title="All 2 branches covered.">        if(chord == null) {</span>
+<span class="fc" id="L76">            return;</span>
+        }
+<span class="fc" id="L78">        chord = chord.trim();</span>
+<span class="fc bfc" id="L79" title="All 2 branches covered.">        if(chord.contains(&quot;/&quot;)) {</span>
+<span class="fc" id="L80">            String[] parts = chord.split(&quot;/&quot;);</span>
+
+<span class="fc" id="L82">            ChordTail ct = sanitise(parts[0]);</span>
+<span class="fc" id="L83">            this.chord = ct.chord;</span>
+<span class="fc" id="L84">            tail = ct.tail;</span>
+
+<span class="fc" id="L86">            ChordTail ct2 = sanitise(parts[1]);</span>
+<span class="fc" id="L87">            chord2 = ct2.chord;</span>
+<span class="fc" id="L88">            tail2 = ct2.tail;</span>
+<span class="fc" id="L89">        }</span>
+        else {
+<span class="fc" id="L91">            ChordTail ct = sanitise(chord);</span>
+<span class="fc" id="L92">            this.chord = ct.chord;</span>
+<span class="fc" id="L93">            tail = ct.tail;</span>
+<span class="fc" id="L94">            chord2 = null;</span>
+<span class="fc" id="L95">            tail2 = null;</span>
+        }
+<span class="fc" id="L97">    }</span>
+
+    /**
+     * Put the correct capitalisation on the input and set the tail.
+     *
+     * @param chord the chord to sanitise
+     * @return sanitised chord.
+     */
+    private ChordTail sanitise(String chord) {
+<span class="pc bpc" id="L106" title="1 of 4 branches missed.">        if(chord == null || chord.isEmpty()) {</span>
+<span class="fc" id="L107">            return new ChordTail(&quot;&quot;, &quot;&quot;);</span>
+        }
+<span class="fc" id="L109">        chord = Character.toUpperCase(chord.charAt(0)) + chord.substring(1);</span>
+        String localTail;
+<span class="fc bfc" id="L111" title="All 2 branches covered.">        if(chord.length() &gt; 1) {</span>
+<span class="fc bfc" id="L112" title="All 4 branches covered.">            if(Character.toLowerCase(chord.charAt(1)) == 'b' || chord.charAt(1) == '#') {</span>
+<span class="fc" id="L113">                localTail = chord.substring(2);</span>
+<span class="fc" id="L114">                chord = chord.substring(0, 2);</span>
+            }
+            else {
+<span class="fc" id="L117">                localTail = chord.substring(1);</span>
+<span class="fc" id="L118">                chord = chord.substring(0, 1);</span>
+            }
+        }
+        else {
+<span class="fc" id="L122">            localTail = &quot;&quot;;</span>
+        }
+        String newChord;
+        /*
+         * &quot;Naturalise&quot; the chords - A# is more commonly represented as Bb for
+         * instance.
+         */
+<span class="fc bfc" id="L129" title="All 10 branches covered.">        switch(chord) {</span>
+            case &quot;A#&quot;:
+<span class="fc" id="L131">                newChord = &quot;Bb&quot;;</span>
+<span class="fc" id="L132">                break;</span>
+            case &quot;B#&quot;:
+<span class="fc" id="L134">                newChord = &quot;C&quot;;</span>
+<span class="fc" id="L135">                break;</span>
+            case &quot;Cb&quot;:
+<span class="fc" id="L137">                newChord = &quot;B&quot;;</span>
+<span class="fc" id="L138">                break;</span>
+            case &quot;Db&quot;:
+<span class="fc" id="L140">                newChord = &quot;C#&quot;;</span>
+<span class="fc" id="L141">                break;</span>
+            case &quot;D#&quot;:
+<span class="fc" id="L143">                newChord = &quot;Eb&quot;;</span>
+<span class="fc" id="L144">                break;</span>
+            case &quot;E#&quot;:
+<span class="fc" id="L146">                newChord = &quot;F&quot;;</span>
+<span class="fc" id="L147">                break;</span>
+            case &quot;Fb&quot;:
+<span class="fc" id="L149">                newChord = &quot;E&quot;;</span>
+<span class="fc" id="L150">                break;</span>
+            case &quot;Gb&quot;:
+<span class="fc" id="L152">                newChord = &quot;F#&quot;;</span>
+<span class="fc" id="L153">                break;</span>
+            case &quot;G#&quot;:
+<span class="fc" id="L155">                newChord = &quot;Ab&quot;;</span>
+<span class="fc" id="L156">                break;</span>
+            default:
+<span class="fc" id="L158">                newChord = chord;</span>
+        }
+<span class="fc" id="L160">        return new ChordTail(newChord, localTail);</span>
+    }
+
+    /**
+     * Transpose the given chord by the given number of semitones.
+     *
+     * @param semitones the number of semitones to transpose by, positive or
+     * negative.
+     * @param newKey the new key to transpose to.
+     * @return the new, transposed chord.
+     */
+    public String transpose(int semitones, String newKey) {
+<span class="fc bfc" id="L172" title="All 4 branches covered.">        if(chord == null || chord.isEmpty()) {</span>
+<span class="fc" id="L173">            return chord;</span>
+        }
+<span class="fc" id="L175">        int index = TRANSPOSE_STEPS.indexOf(chord);</span>
+<span class="fc" id="L176">        index += semitones;</span>
+<span class="fc" id="L177">        index %= TRANSPOSE_STEPS.size();</span>
+<span class="fc bfc" id="L178" title="All 2 branches covered.">        if(index &lt; 0) {</span>
+<span class="fc" id="L179">            index = TRANSPOSE_STEPS.size() + index;</span>
+        }
+<span class="fc" id="L181">        String transposedChord = TRANSPOSE_STEPS.get(index);</span>
+<span class="fc bfc" id="L182" title="All 2 branches covered.">        if(newKey != null) {</span>
+<span class="fc" id="L183">            transposedChord = toSharpFlat(isSharpKey(newKey), transposedChord);</span>
+        }
+<span class="fc" id="L185">        transposedChord += tail;</span>
+<span class="fc" id="L186">        boolean sharpKey = isSharpKey(transposedChord);</span>
+<span class="fc bfc" id="L187" title="All 2 branches covered.">        if(chord2 != null) {</span>
+<span class="fc" id="L188">            index = TRANSPOSE_STEPS.indexOf(chord2);</span>
+<span class="fc" id="L189">            index += semitones;</span>
+<span class="fc" id="L190">            index %= TRANSPOSE_STEPS.size();</span>
+<span class="fc bfc" id="L191" title="All 2 branches covered.">            if(index &lt; 0) {</span>
+<span class="fc" id="L192">                index = TRANSPOSE_STEPS.size() + index;</span>
+            }
+<span class="fc" id="L194">            String transposedChord2 = TRANSPOSE_STEPS.get(index) + tail2;</span>
+<span class="fc" id="L195">            transposedChord += &quot;/&quot; + toSharpFlat(sharpKey, transposedChord2);</span>
+        }
+<span class="fc" id="L197">        return transposedChord;</span>
+    }
+
+    /**
+     * Convert a certain chord that's either a sharp or a flat into a sharp or a
+     * flat chord (A# into Bb for instance.) Chords that are already in their
+     * form proposed for conversion are returned unchanged.
+     *
+     * @param sharp true if this chord should be converted into a sharp chord,
+     * false if it should be converted into a flat chord.
+     * @param chord the chord to convert.
+     * @return the converted chord.
+     */
+    private String toSharpFlat(boolean sharp, String chord) {
+<span class="fc bfc" id="L211" title="All 4 branches covered.">        if(sharp &amp;&amp; isSharpKey(chord)) {</span>
+<span class="fc" id="L212">            return chord;</span>
+        }
+<span class="fc bfc" id="L214" title="All 4 branches covered.">        else if(!sharp &amp;&amp; !isSharpKey(chord)) {</span>
+<span class="fc" id="L215">            return chord;</span>
+        }
+<span class="pc bpc" id="L217" title="1 of 4 branches missed.">        else if(sharp &amp;&amp; !isSharpKey(chord)) {</span>
+<span class="fc" id="L218">            return toSharp(chord);</span>
+        }
+<span class="pc bpc" id="L220" title="2 of 4 branches missed.">        else if(!sharp &amp;&amp; isSharpKey(chord)) {</span>
+<span class="fc" id="L221">            return toFlat(chord);</span>
+        }
+        //Bug in program if we reach here.
+        else {
+<span class="nc" id="L225">            throw new AssertionError(&quot;Bug with &quot; + sharp + &quot; and &quot; + chord);</span>
+        }
+    }
+
+    /**
+     * Return the sharp version of a given &quot;flat&quot; chord.
+     *
+     * @param chord the flat chord.
+     * @return the equivalent sharp chord.
+     */
+    private String toSharp(String chord) {
+<span class="pc bpc" id="L236" title="4 of 8 branches missed.">        switch(chord) {</span>
+            case &quot;Db&quot;:
+<span class="nc" id="L238">                return &quot;C#&quot;;</span>
+            case &quot;Eb&quot;:
+<span class="fc" id="L240">                return &quot;D#&quot;;</span>
+            case &quot;Fb&quot;:
+<span class="nc" id="L242">                return &quot;E&quot;;</span>
+            case &quot;Gb&quot;:
+<span class="nc" id="L244">                return &quot;F#&quot;;</span>
+            case &quot;Ab&quot;:
+<span class="fc" id="L246">                return &quot;G#&quot;;</span>
+            case &quot;Bb&quot;:
+<span class="fc" id="L248">                return &quot;A#&quot;;</span>
+            case &quot;Cb&quot;:
+<span class="nc" id="L250">                return &quot;B&quot;;</span>
+            default:
+<span class="fc" id="L252">                return chord;</span>
+        }
+    }
+
+    /**
+     * Return the flat version of a given &quot;sharp&quot; chord.
+     *
+     * @param chord the sharp chord.
+     * @return the equivalent flat chord.
+     */
+    private String toFlat(String chord) {
+<span class="pc bpc" id="L263" title="5 of 8 branches missed.">        switch(chord) {</span>
+            case &quot;D#&quot;:
+<span class="nc" id="L265">                return &quot;Eb&quot;;</span>
+            case &quot;E#&quot;:
+<span class="nc" id="L267">                return &quot;F&quot;;</span>
+            case &quot;F#&quot;:
+<span class="fc" id="L269">                return &quot;Gb&quot;;</span>
+            case &quot;G#&quot;:
+<span class="nc" id="L271">                return &quot;Ab&quot;;</span>
+            case &quot;A#&quot;:
+<span class="nc" id="L273">                return &quot;Bb&quot;;</span>
+            case &quot;B#&quot;:
+<span class="nc" id="L275">                return &quot;C&quot;;</span>
+            case &quot;C#&quot;:
+<span class="fc" id="L277">                return &quot;Db&quot;;</span>
+            default:
+<span class="fc" id="L279">                return chord;</span>
+        }
+    }
+
+    /**
+     * Determine if the given key should use mainly sharps or flats. For
+     * instance, A contains 5 sharps so is a sharp key, F contains 1 flat so is
+     * a flat key. For keys like Am and C with no sharps or flats, at present
+     * just return sharp.
+     *
+     * @param chord the chord to check.
+     * @return true if the key is sharp, false if it's flat.
+     */
+    private boolean isSharpKey(String chord) {
+<span class="fc bfc" id="L293" title="All 2 branches covered.">        if(chord.contains(&quot;#&quot;)) {</span>
+<span class="fc" id="L294">            return true;</span>
+        }
+<span class="fc bfc" id="L296" title="All 2 branches covered.">        if(chord.contains(&quot;b&quot;)) {</span>
+<span class="fc" id="L297">            return false;</span>
+        }
+<span class="fc" id="L299">        String[] sharpKeys = new String[]{&quot;D&quot;, &quot;E&quot;, &quot;G&quot;, &quot;A&quot;, &quot;B&quot;, &quot;C&quot;, &quot;Em&quot;, &quot;Bm&quot;, &quot;Am&quot;};</span>
+<span class="fc bfc" id="L300" title="All 2 branches covered.">        for(String key : sharpKeys) {</span>
+<span class="fc bfc" id="L301" title="All 2 branches covered.">            if(chord.equals(key)) {</span>
+<span class="fc" id="L302">                return true;</span>
+            }
+        }
+<span class="fc" id="L305">        return false;</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.14.202510111229</span></div></body></html>
